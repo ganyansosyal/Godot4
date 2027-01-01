@@ -11,6 +11,8 @@ var basma = Vector2.ZERO
 var oyuncu = Node3D.new()
 var nesneler = []
 var yazi = Label.new()
+var golge: MeshInstance3D
+var parca = {}
 
 func _ready():
     var kamera = Camera3D.new()
@@ -19,7 +21,11 @@ func _ready():
     add_child(kamera)
     var isik = DirectionalLight3D.new()
     isik.rotation_degrees = Vector3(-55, 30, 0)
+    isik.shadow_enabled = true
+    isik.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+    isik.directional_shadow_max_distance = 30.0
     add_child(isik)
+    orman_hazirla()
     var ortam = WorldEnvironment.new()
     ortam.environment = Environment.new()
     ortam.environment.background_mode = Environment.BG_COLOR
@@ -36,13 +42,21 @@ func _ready():
             kutu(sira, Vector3(1.55, 0.4, 1.95), Vector3(s * SERIT, -0.2, 0), renk)
         for yan in [-1, 1]:
             kutu(sira, Vector3(2, 0.8, 2), Vector3(yan * 3.4, -0.3, 0), "3f8f5a")
-            if i % 3 == 0:
-                agac(sira, yan * 3.6)
+            kutu(sira, Vector3(40, 0.8, 2), Vector3(yan * 24.4, -0.4, 0), "357a4a")
+            orman(sira, yan)
         add_child(sira)
         nesneler.append({"d": sira, "tur": "yol"})
     for i in 6:
         engel(-18.0 - i * 10.0)
     add_child(oyuncu)
+    var daire = CylinderMesh.new()
+    daire.top_radius = 0.55
+    daire.bottom_radius = 0.55
+    daire.height = 0.01
+    golge = boya(daire, Vector3(0, 0.02, 0), "000000", self)
+    daire.material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    daire.material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    daire.material.albedo_color.a = 0.35
     if ResourceLoader.exists("res://karakter.glb"):
         var model = load("res://karakter.glb").instantiate()
         model.rotation_degrees.y = 180
@@ -81,23 +95,65 @@ func kure(ust, r, konum, renk):
     m.height = r * 2
     return boya(m, konum, renk, ust)
 
-func agac(ust, x):
+func yap(m, renk):
+    var mat = StandardMaterial3D.new()
+    mat.albedo_color = Color(renk)
+    m.material = mat
+    return m
+
+func top_mesh(r, h, renk):
+    var m = SphereMesh.new()
+    m.radius = r
+    m.height = h
+    m.radial_segments = 8
+    m.rings = 4
+    return yap(m, renk)
+
+func orman_hazirla():
+    var g = CylinderMesh.new()
+    g.top_radius = 0.18
+    g.bottom_radius = 0.3
+    g.height = 2.6
+    g.radial_segments = 6
+    g.rings = 1
+    parca["govde"] = yap(g, "7a4928")
+    parca["tac"] = top_mesh(1.3, 2.2, "2d7d3e")
+    parca["cali"] = top_mesh(0.6, 0.9, "4aa84a")
+    parca["cicek"] = top_mesh(0.25, 0.3, "ff69b4")
     if ResourceLoader.exists("res://palmiye.png"):
-        var n = MeshInstance3D.new()
-        var q = QuadMesh.new()
-        q.size = Vector2(4, 4)
         var sh = Shader.new()
         sh.code = "shader_type spatial; render_mode unshaded, cull_disabled; uniform sampler2D t : source_color; void fragment(){ vec4 c = texture(t, UV); if (c.a < 0.5 || min(c.r, min(c.g, c.b)) > 0.85) discard; ALBEDO = c.rgb; }"
         var mat = ShaderMaterial.new()
         mat.shader = sh
         mat.set_shader_parameter("t", load("res://palmiye.png"))
+        var q = QuadMesh.new()
+        q.size = Vector2(4, 4)
         q.material = mat
-        n.mesh = q
-        n.position = Vector3(x, 2.0, 0)
-        ust.add_child(n)
+        parca["palmiye"] = q
+
+func koy(ust, ad, konum, olcek):
+    var n = MeshInstance3D.new()
+    n.mesh = parca[ad]
+    n.position = konum
+    n.scale = Vector3.ONE * olcek
+    n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    ust.add_child(n)
+
+func orman(ust, yan):
+    # büyük ağaç ya da palmiye
+    var x = yan * randf_range(4.2, 7.0)
+    var z = randf_range(-0.9, 0.9)
+    var o = randf_range(0.8, 1.5)
+    if parca.has("palmiye") and randf() < 0.4:
+        koy(ust, "palmiye", Vector3(x, 1.9 * o, z), o)
     else:
-        kutu(ust, Vector3(0.3, 2.4, 0.3), Vector3(x, 1.2, 0), "8a5530")
-        kure(ust, 0.9, Vector3(x, 2.8, 0), "4fb52a")
+        koy(ust, "govde", Vector3(x, 1.3 * o, z), o)
+        koy(ust, "tac", Vector3(x, 3.0 * o, z), o)
+    # arka sıra
+    koy(ust, "tac", Vector3(yan * randf_range(8.0, 14.0), randf_range(0.8, 2.5), z), randf_range(1.2, 2.2))
+    koy(ust, "cali", Vector3(yan * randf_range(3.0, 5.0), 0.3, randf_range(-0.9, 0.9)), randf_range(0.7, 1.4))
+    if randf() < 0.5:
+        koy(ust, "cicek", Vector3(yan * randf_range(3.0, 4.2), 0.55, randf_range(-0.9, 0.9)), randf_range(0.8, 1.4))
 
 func engel(z):
     var d = Node3D.new()
@@ -158,6 +214,7 @@ func _process(dt):
     oyuncu.position.y = max(0.0, oyuncu.position.y + dikey * dt)
     oyuncu.position.x = lerp(oyuncu.position.x, serit * SERIT, min(1.0, dt * 12))
     egilme -= dt
+    golge.position.x = oyuncu.position.x
     oyuncu.scale.y = 0.5 if egilme > 0 else 1.0
     for o in nesneler:
         var d = o["d"]
