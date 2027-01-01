@@ -23,7 +23,7 @@ const coin=(l,d,y=.85)=>coins.push({x:(l-1)*LW,y,d,ph:rr(0,1)});
 const arc=(l,d,v,n=5)=>{for(let i=0;i<n;i++){const u=i/(n-1);coin(l,d+(u-.5)*v*.42,.95+Math.sin((u*.6+.2)*Math.PI)*1.45)}};
 function endLip(d,x,dir){ for(let q=-x;q<=x;q+=1.05) tuft.add(q+rr(-.3,.3),-.1,d-dir*.12,{ry:rr(0,6),s:rr(.9,1.3)}) }
 
-function tiles(l,first){ const v=speedOf(l), d0=genD, r0=Math.round(d0/LW), map=[]; const row=(a=[1,1,1])=>map.push({t:a.slice()}), D=()=>d0+map.length*LW;
+function tiles(l,first){ const th=worldOfL(l), W=WORLDS[th], v=speedOf(l), d0=genD, r0=Math.round(d0/LW), map=[]; const row=(a=[1,1,1])=>map.push({t:a.slice()}), D=()=>d0+map.length*LW;
   const rest=t=>{ safes.push({d:D()+.2,l:1}); const n=Math.max(2,rowsFor(v,t)); for(let i=0;i<n;i++)row() };
   const P={
     split(){ const a=pick([0,2]); row([1,1,1]); const A=[1,1,1],B=[1,1,1];A[a]=0;B[2-a]=0; for(let i=0;i<3;i++){coin(1,D()+1);row(A)} row(); for(let i=0;i<3;i++){coin(1,D()+1);row(B)} row() },
@@ -31,44 +31,45 @@ function tiles(l,first){ const v=speedOf(l), d0=genD, r0=Math.round(d0/LW), map=
     spikes2(){ const f=pick([0,1,2]); row();row(); const d=D()+LW/2; spikes.push({d,l:[0,1,2].filter(k=>k!==f)}); for(let i=-2;i<3;i++)coin(f,d+i*1.3); row();row() },
     path(){ let p=1; const k=2+Math.min(3,l>>1), n=rowsFor(v,.34)+1; row(); for(let i=0;i<k;i++){ const a=[0,0,0];a[p]=1; for(let j=0;j<n;j++){coin(p,D()+1.1);row(a)} let q=p===1?pick([0,2]):1; const b=a.slice();b[q]=1; for(let j=0;j<Math.max(1,n-2);j++)row(b); p=q } row() },
     gap(){ const n=Math.max(1,Math.round(v*.34/LW)); row(); const d=D()+n*LW/2; for(let i=0;i<n;i++)row([0,0,0]); arc(1,d,v); row() },
-    bar(){ const s=pick([-1,1]), n=rowsFor(v,.32); for(let i=0;i<n;i++)row(); const d=D()+LW/2; rotors.push({x:s*3.500,d,len:5.300,solid:1,arms:[{h:.72,a:rr(0,6),w:s*rr(1.5,1.8+l*.06),n:1}]}); coin(1,d,2.500);coin(1,d-1.400,2.200);coin(1,d+1.400,2.200); for(let i=0;i<n;i++)row() },
-    cross(){ const n=rowsFor(v,.3); for(let i=0;i<n;i++)row(); const d=D()+LW/2; rotors.push({x:0,d,len:2.800,solid:1,arms:[{h:.7,a:rr(0,6),w:pick([-1,1])*rr(1.4,1.8),n:2}]}); for(const k of [0,2])for(let i=-1;i<2;i++)coin(k,d+i*1.300,2.200); for(let i=0;i<n;i++)row() }
+    bar(){ const s=pick([-1,1]), n=rowsFor(v,.32); for(let i=0;i<n;i++)row(); const d=D()+LW/2; rotors.push({th,x:s*3.500,d,len:5.300,solid:1,arms:[{h:.72,a:rr(0,6),w:s*rr(1.5,1.8+l*.06),n:1}]}); coin(1,d,2.500);coin(1,d-1.400,2.200);coin(1,d+1.400,2.200); for(let i=0;i<n;i++)row() },
+    cross(){ const n=rowsFor(v,.3); for(let i=0;i<n;i++)row(); const d=D()+LW/2; rotors.push({th,x:0,d,len:2.800,solid:1,arms:[{h:.7,a:rr(0,6),w:pick([-1,1])*rr(1.4,1.8),n:2}]}); for(const k of [0,2])for(let i=-1;i<2;i++)coin(k,d+i*1.300,2.200); for(let i=0;i<n;i++)row() }
   };
+  if(th) Object.assign(P,worldParts(th,{row,D,v,l}));
   for(let i=0;i<(first?5:3);i++)row();
-  const list=first?['split','spikes','bar']:Array.from({length:3+Math.min(4,l>>1)},()=>pick(l<2?['split','spikes','bar','gap']:['split','spikes','spikes2','path','gap','bar','cross']));
+  const list=th?[...WLIST[th]].map(k=>[rnd(),k]).sort((a,b)=>a[0]-b[0]).slice(0,5+Math.min(3,(l%5))).map(q=>q[1]):first?['split','spikes','bar']:Array.from({length:3+Math.min(4,l>>1)},()=>pick(l<2?['split','spikes','bar','gap']:['split','spikes','spikes2','path','gap','bar','cross']));
   list.forEach((k,i)=>{ if(i)rest(Math.max(.42,.62-l*.02)); else safes.push({d:d0+LW,l:1}); P[k]() }); rest(.3); row();
-  map.forEach((m,i)=>{ rows.set(r0+i,m); const d=(r0+i+.5)*LW; for(let k=0;k<3;k++) if(m.t[k]){ const g=((r0+i+k)%2===0)!==(rnd()<.22), c=new T.Color(1,1,1).multiplyScalar(rr(.9,1.08)); (g?tGreen:tYel).add((k-1)*LW,-.31+rr(-.015,.015),d,{ry:(rnd()*4|0)*Math.PI/2,c}) } });
+  map.forEach((m,i)=>{ rows.set(r0+i,m); const d=(r0+i+.5)*LW; for(let k=0;k<3;k++) if(m.t[k]){ const g=((r0+i+k)%2===0)!==(rnd()<.22), c=new T.Color(1,1,1).multiplyScalar(rr(.9,1.08)); (th?(g?W.ta:W.tb):(g?tGreen:tYel)).add((k-1)*LW,-.31+rr(-.015,.015),d,{ry:(rnd()*4|0)*Math.PI/2,c}) } });
   const d1=d0+map.length*LW; for(const q of spikes) if(q.d>=d0&&!q.v){q.v=1; for(const k of q.l)spikeI.add((k-1)*LW,0,q.d)}
-  genD=d1; land(d0,d1); secs.push({type:'tile',d0,d1,l}) }
+  genD=d1; if(th)worldLand(th,d0,d1);else land(d0,d1); secs.push({type:'tile',d0,d1,l}) }
 function land(d0,d1,dirty){ const x0=3.480; bank(d0,d1,x0); jungle(d0,d1,x0,true); cliff(d0+.9,-18,18,-1); cliff(d1-.9,-18,18,1);
   for(const d of [d0+.5,d1-.5]) for(const s of [-1,1]) for(let x=x0+.5;x<14;x+=1.2) bush.add(s*x,-.05,d,{s:rr(.6,.85),ry:rr(0,6),c:pick(greens)});
   for(let d=d0+6;d<d1-4;d+=rr(22,34)) vine.add(0,rr(-.3,1),d,{ry:rr(-.25,.25)});
   if(!dirty) for(let d=d0+3;d<d1;d+=3) for(let k=0;k<2;k++) cloud.add(rr(-3.2,3.2),rr(-6,-4.300),d+rr(-1,1),{s:rr(1.1,1.9)}) }
-function chasm(l,first){ const v=speedOf(l), d0=genD, n=first?4:4+Math.min(3,l>>1), hl=v*.22, gap=v*.34; let d=d0, x=0;
+function chasm(l,first){ const th=worldOfL(l), v=speedOf(l), d0=genD, n=first?4:4+Math.min(3,l>>1), hl=v*.22, gap=v*.34; let d=d0, x=0;
   for(let i=0;i<n;i++){ d+=gap+hl; const k=first||i===0?0:pick([-1,0,1]); x=clamp(x+(l===1&&!first&&i%2?0:k),-1,1);
-    const mv=l>=3&&rnd()<.3, p={d,x:x*LW,hw:2,hl,y:0,amp:mv?.7:0,w:1.400,ph:rr(0,6)}; plats.push(p); mkPlat(p); safes.push({d:d-v*.28,l:x+1});
+    const mv=l>=3&&rnd()<.3, p={th,d,x:x*LW,hw:2,hl,y:0,amp:mv?.7:0,w:1.400,ph:rr(0,6)}; plats.push(p); mkPlat(p); safes.push({d:d-v*.28,l:x+1});
     if(i%2===1||i===n-1) for(let c=0;c<3;c++) coin(x+1,d,.9+c*.85); else for(let c=-1;c<2;c++) coin(x+1,d+hl+gap/2+c*1.100,2.600-Math.abs(c)*.3);
-    if(i===1||(l>2&&i===3)){ const s=x>0?-1:x<0?1:pick([-1,1]), q={x:s*5.600,d:d+hl+gap/2,len:first||l<2?3.600:4.200,arms:[{h:.7,a:rr(0,6),w:1.300,n:2},{h:1.800,a:1,w:-1.600,n:2},{h:2.900,a:2,w:1.900,n:2}]}; rotors.push(q); const b={d:q.d,x:q.x,hw:1.100,hl:1.100,y:0,deco:1}; mkPlat(b); decos.push(b) }
+    if(i===1||(l>2&&i===3)){ const s=x>0?-1:x<0?1:pick([-1,1]), q={th,x:s*5.600,d:d+hl+gap/2,len:first||l<2?3.600:4.200,arms:[{h:.7,a:rr(0,6),w:1.300,n:2},{h:1.800,a:1,w:-1.600,n:2},{h:2.900,a:2,w:1.900,n:2}]}; rotors.push(q); const b={th,d:q.d,x:q.x,hw:1.100,hl:1.100,y:0,deco:1}; mkPlat(b); decos.push(b) }
     d+=hl }
   d+=gap; const end=Math.ceil(d/LW)*LW;
   for(let c=d0+.6;c<end;c+=1.05){ for(const s of [-1,1]){ cloud.add(s*rr(4.500,8.500),rr(-3.300,-.9),c+rr(-1,1),{s:rr(1.1,2.1)}); cloud.add(s*rr(8,15),rr(-2.800,.6),c+rr(-1,1),{s:rr(1.700,3)}) } cloud.add(rr(-4.500,4.500),rr(-6.300,-4),c,{s:rr(1.2,2.3)}) }
-  bank(d0,end,17,1); genD=end; secs.push({type:'chasm',d0,d1:end,l});
-  for(const s of [-1,1]) for(let q=d0+rr(1,6);q<end;q+=rr(7,10)) pick([treeA,treeB]).add(s*rr(19.500,23),0,q,{ry:rr(0,6),s:rr(1,1.3),c:C(0xcfeedd)}) }
+  if(th){worldBank(th,d0,end,17,1);scenery(th,d0,end,17)}else bank(d0,end,17,1); genD=end; secs.push({type:'chasm',d0,d1:end,l});
+  if(!th) for(const s of [-1,1]) for(let q=d0+rr(1,6);q<end;q+=rr(7,10)) pick([treeA,treeB]).add(s*rr(19.500,23),0,q,{ry:rr(0,6),s:rr(1,1.3),c:C(0xcfeedd)}) }
 let decos=[];
-function path(l){ const v=speedOf(l), d0=genD, n=Math.ceil(v*3.300/(LW*4))*4, r0=Math.round(d0/LW); for(let i=0;i<n;i++)rows.set(r0+i,{dirt:1});
-  const d1=d0+n*LW; for(let i=0;i<n/4;i++){ dirt.add(0,0,d0+(i*4+2)*LW,{back:5}); slab.add(0,-.37,d0+(i*4+2)*LW,{sx:7.3,sy:.7,sz:LW*4,back:5,c:C(0x6b9a30)}) }
-  for(let d=d0+1;d<d1;d+=rr(.7,1.4)) for(const s of [-1,1]) if(rnd()<.8) tuft.add(s*rr(2.700,3.400),0,d,{ry:rr(0,6),s:rr(.6,1.1)});
-  for(let d=d0+2;d<d1;d+=rr(4,8)) daisy.add(pick([-1,1])*rr(2.900,3.300),0,d,{ry:rr(0,6),s:rr(.7,1)});
+function path(l){ const th=worldOfL(l), v=speedOf(l), d0=genD, n=Math.ceil(v*3.300/(LW*4))*4, r0=Math.round(d0/LW); for(let i=0;i<n;i++)rows.set(r0+i,{dirt:1});
+  const d1=d0+n*LW; for(let i=0;i<n/4;i++){ (th?WORLDS[th].dirt:dirt).add(0,0,d0+(i*4+2)*LW,{back:5}); slab.add(0,-.37,d0+(i*4+2)*LW,{sx:7.3,sy:.7,sz:LW*4,back:5,c:C(th?WORLDS[th].side:0x6b9a30)}) }
+  if(!th) for(let d=d0+1;d<d1;d+=rr(.7,1.4)) for(const s of [-1,1]) if(rnd()<.8) tuft.add(s*rr(2.700,3.400),0,d,{ry:rr(0,6),s:rr(.6,1.1)});
+  if(!th) for(let d=d0+2;d<d1;d+=rr(4,8)) daisy.add(pick([-1,1])*rr(2.900,3.300),0,d,{ry:rr(0,6),s:rr(.7,1)});
   let k=1; for(let d=d0+v*.9;d<d1-4;d+=1.600){ coin(k,d); if(rnd()<.16)k=clamp(k+pick([-1,1]),0,2) }
-  hearts.push({x:0,d:d0+v*.7,y:1.300}); gates.push({d:d0+2.5,l}); safes.push({d:d0+1,l:1}); endLip(d0,3.300,1);
-  genD=d1; land(d0,d1,true); secs.push({type:'dirt',d0,d1,l}) }
+  hearts.push({x:0,d:d0+v*.7,y:1.300}); gates.push({d:d0+2.5,l}); safes.push({d:d0+1,l:1}); if(!th)endLip(d0,3.300,1);
+  genD=d1; if(th)worldLand(th,d0,d1);else land(d0,d1,true); secs.push({type:'dirt',d0,d1,l}) }
 function genLevel(){ const l=lvlGen++, d0=genD, f=l===1; tiles(l,f); chasm(l,f); if(!f){tiles(l);chasm(l)} path(l); levels.push({l,d0,d1:genD}) }
 let levels=[];
 function ensure(d){ while(genD<d+115) genLevel() }
-function cull(d){ for(const i of insts)i.drop(d); const k=(a)=>a.filter(o=>{if(o.d>d-4)return true;if(o.o)scene.remove(o.o);return false}); plats=k(plats);rotors=k(rotors);decos=k(decos);hearts=k(hearts);spikes=k(spikes);gates=k(gates);
+function cull(d){ for(const i of insts)i.drop(d); const k=(a)=>a.filter(o=>{if(o.d>d-4)return true;if(o.o)scene.remove(o.o);return false}); plats=k(plats);rotors=k(rotors);obs=obs.filter(o=>{if((o.d1||o.d)>d-4)return true;if(o.o)scene.remove(o.o);return false});decos=k(decos);hearts=k(hearts);spikes=k(spikes);gates=k(gates);
   coins=coins.filter(c=>c.d>d&&!c.got); safes=safes.filter(q=>q.d>d-4); secs=secs.filter(q=>q.d1>d-10); levels=levels.filter(q=>q.d1>d-20); for(const r of rows.keys()) if((r+1)*LW<d-4) rows.delete(r) }
-function wipe(){ viewD=cullAt=0; for(const i of insts)i.it=[],i.dirty=true; for(const o of [...plats,...rotors,...decos,...hearts]) if(o.o)scene.remove(o.o);
-  rows.clear();plats=[];rotors=[];decos=[];hearts=[];spikes=[];gates=[];coins=[];safes=[];secs=[];levels=[];genD=0;lvlGen=1;
+function wipe(){ viewD=cullAt=0; for(const i of insts)i.it=[],i.dirty=true; for(const o of [...plats,...rotors,...obs,...decos,...hearts]) if(o.o)scene.remove(o.o);
+  rows.clear();plats=[];rotors=[];obs=[];decos=[];hearts=[];spikes=[];gates=[];coins=[];safes=[];secs=[];levels=[];genD=0;lvlGen=1;
   // başlangıcın arkası da orman olsun
   const b=8*LW; for(let i=-8;i<0;i++)rows.set(i,{t:[1,1,1]}); for(let i=-8;i<0;i++)for(let k=0;k<3;k++)((i+k)%2?tYel:tGreen).add((k-1)*LW,-.31,(i+.5)*LW); jungle(-b,0,3.480,true); bank(-b,0,3.480) }
 
@@ -119,7 +120,9 @@ const sfx={jump:()=>tone(330,AC.currentTime,.2,'triangle',.35,720),dbl:()=>{tone
   fall:()=>tone(700,AC.currentTime,.65,'triangle',.3,110),win:()=>{const t=AC.currentTime;[0,4,7,12,16].forEach((k,i)=>tone(523*2**(k/12),t+i*.09,.4,'triangle',.28))},heart:()=>{const t=AC.currentTime;tone(660,t,.15,'sine',.3);tone(990,t+.1,.3,'sine',.3)},over:()=>{const t=AC.currentTime;[7,4,0,-5].forEach((k,i)=>tone(392*2**(k/12),t+i*.17,.35,'triangle',.3))}};
 const play=n=>{if(AC&&!mute)sfx[n]()};
 const MEL=[0,4,7,4,9,7,4,2, 0,4,7,12,9,7,4,7, 5,9,12,9,7,4,2,4, 7,4,2,0,2,4,7,-1], BAS=[0,0,-3,-3,5,5,7,7];
-function music(){ if(!AC||mute||state!=='run')return; if(nextN<AC.currentTime-.3)nextN=AC.currentTime+.05; while(nextN<AC.currentTime+.18){ const i=beat%32,m=MEL[i],t=nextN; if(m>=0&&!(beat%64>47&&i%3===1)){tone(523*2**(m/12),t,.24,'sine',.34,0,musicG);tone(1046*2**(m/12)*1.995,t,.07,'sine',.1,0,musicG)}
+function worldMusic(){ const m=WORLDS[atm].mus; while(nextN<AC.currentTime+.18){ const i=beat%32,n=m.mel[i],t=nextN; if(n>=0)tone(m.root*2**(n/12),t,m.step*1.6,m.wave,m.vol,0,musicG);
+    if(i%2===0)tone(m.root/4*2**(m.bas[i>>2]/12),t,.22,'triangle',.4,0,musicG); if(i%4===0)tone(140,t,.11,'sine',.55,48,musicG); if(i%4===2)tone(2600,t,.035,'square',.035,900,musicG); nextN+=m.step; beat++ } }
+function music(){ if(!AC||mute||state!=='run')return; if(atm){ if(nextN<AC.currentTime-.3)nextN=AC.currentTime+.05; return worldMusic() } if(nextN<AC.currentTime-.3)nextN=AC.currentTime+.05; while(nextN<AC.currentTime+.18){ const i=beat%32,m=MEL[i],t=nextN; if(m>=0&&!(beat%64>47&&i%3===1)){tone(523*2**(m/12),t,.24,'sine',.34,0,musicG);tone(1046*2**(m/12)*1.995,t,.07,'sine',.1,0,musicG)}
     if(i%2===0)tone(130.8*2**(BAS[i>>2]/12)*(i%4?1.5:1),t,.22,'triangle',.4,0,musicG); if(i%4===2)tone(2600,t,.035,'square',.045,900,musicG); if(i%4===0)tone(140,t,.11,'sine',.55,48,musicG); nextN+=.155; beat++ } }
 
 /* ================= Oyun akışı ================= */
@@ -129,7 +132,7 @@ $('hearts').innerHTML=heartSVG.repeat(3);
 function hud(){ $('coins').textContent=got; [...$('hearts').children].forEach((h,i)=>h.classList.toggle('off',i>=lives)); $('lvl').textContent='Bölüm '+curL }
 function toast(a,b){ const t=$('toast'); t.textContent=a; if(b){const q=document.createElement('small');q.textContent=b;t.append(q)} t.classList.remove('go'); void t.offsetWidth; t.classList.add('go') }
 function showBest(){ $('best').textContent=bestD?'Rekor: '+bestD+' m':'' }
-function reset(){ seed=(Date.now()%1e9)|0; wipe(); s=newS(); lives=3;got=0;inv=0;curL=1;celeb=0;spin=spinV=0;rs=null; ensure(0); hud() }
+function reset(){ seed=(Date.now()%1e9)|0; atmosphere(0); wipe(); s=newS(); lives=3;got=0;inv=0;curL=1;celeb=0;spin=spinV=0;rs=null; ensure(0); hud() }
 function start(){ audio(); reset(); state='run'; s.v=speedOf(1); $('menu').hidden=$('over').hidden=true; $('hud').hidden=false; toast('Koş Mango!') }
 function over(){ state='over'; play('over'); const m=Math.round(s.d), rec=m>bestD; if(rec){bestD=m;store.set('mango.best',m)} $('ohead').textContent=rec?'Yeni rekor!':'Yine dene!'; $('om').textContent=m+' m';$('oc').textContent=got;$('ob').textContent=bestD+' m'; setTimeout(()=>{if(state==='over')$('over').hidden=false},650) }
 function flash(){ $('flash').animate([{opacity:.85},{opacity:0}],{duration:420}); shake=calm?0:.35; try{navigator.vibrate&&navigator.vibrate(60)}catch{} }

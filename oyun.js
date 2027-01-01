@@ -8,7 +8,7 @@ function tick(dt){
   inv-=dt; if(inv<=0&&celeb<=0&&hitAt(s)){hurt();if(state!=='run')return}
   for(const c of coins) if(!c.got&&Math.abs(c.d-s.d)<.85&&Math.abs(c.x-s.x)<1&&Math.abs(c.y-s.y-.75)<1.15){ c.got=1;got++;combo=comboT>0?combo+1:0;comboT=.6;play('coin');burst(c.x,c.y,-c.d-.3,7,3,[0xffe65a,0xffc02a,0xffffff],.55);aura.material.opacity=Math.min(.8,aura.material.opacity+.4);$('coins').textContent=got }
   for(const h of hearts) if(!h.got&&Math.abs(h.d-s.d)<1&&lives<3&&Math.abs(h.x-s.x)<3){h.got=1;lives++;hud();play('heart');burst(h.x,h.y,-h.d,16,4,[0xff6a8a,0xffffff],.6);if(h.o)h.o.visible=false}
-  for(const g of gates) if(!g.done&&s.d>g.d){ g.done=1;celeb=2;rbT=0;spinV=1;play('win');toast('Bölüm '+g.l+' tamam!','Hız artıyor');curL=g.l+1;hud(); for(let i=0;i<60;i++){const a=i/60*TAU;spark(s.x+Math.cos(a)*2.2,1.800+Math.sin(a)*2.2,-s.d-2.500,Math.cos(a)*2.5,Math.sin(a)*2.5+1,-s.v*.8,1.1+Math.random()*.6,.55+Math.random()*.5,[0xfff2a0,0xffffff,0xffd24a][i%3],-2)} }
+  for(const g of gates) if(!g.done&&s.d>g.d){ g.done=1;celeb=2;rbT=0;spinV=1;play('win');curL=g.l+1;{const w=worldOfL(curL);if(w!==worldOfL(g.l)){atmosphere(w);toast(WORLDS[w].ad,'Aşağı kaydır: eğil')}else toast('Bölüm '+g.l+' tamam!','Hız artıyor')}hud(); for(let i=0;i<60;i++){const a=i/60*TAU;spark(s.x+Math.cos(a)*2.2,1.800+Math.sin(a)*2.2,-s.d-2.500,Math.cos(a)*2.5,Math.sin(a)*2.5+1,-s.v*.8,1.1+Math.random()*.6,.55+Math.random()*.5,[0xfff2a0,0xffffff,0xffd24a][i%3],-2)} }
   if(s.y<-5)fell();
 }
 function bubbleTick(dt){ rs.t+=dt/1.15; const k=smooth(clamp(rs.t,0,1)); s.t+=dt; s.d=lerp(rs.d,rs.to.d,k); s.x=lerp(rs.x,(rs.to.l-1)*LW,k); s.y=lerp(rs.y,2.900,Math.min(1,k*1.5)); if(rs.t>=1){ s.lane=rs.to.l;s.vy=0;s.on=false;s.j=1;s.air=1;s.v=speedOf(curL);inv=1.5;state='run';burst(s.x,s.y+.8,-s.d,16,4,0xc8f6ff,.5) } }
@@ -38,6 +38,7 @@ function visuals(dt,time){
   for(const r of rotors){ if(!r.o)mkRotor(r); for(const a of r.arms)a.o.rotation.y=(a.a+a.w*s.t) }
   for(const p of [...plats,...decos]){ p.dip=Math.max(0,p.dip-dt*1.6); const k=Math.sin((1-p.dip)*Math.PI*3)*p.dip; p.o.position.set(platX(p,s.t),-Math.abs(k)*.0-(p.dip>0?Math.sin(p.dip*Math.PI)*.16:0)+(p===platNow?0:Math.sin(time*1.8+p.d)*.05-.05),-p.d); p.o.rotation.set((p.tx||0)*-k*.09,0,(p.tz||0)*-k*.12);
     if(!p.deco&&s.d>p.d+p.hl+.5){p.out=(p.out||0)+dt;p.o.position.y-=p.out*p.out*3.5;p.o.rotation.x-=p.out*.5;p.o.rotation.z+=p.out*.3} }
+  drawObs(time); ambient(dt);
   for(const h of hearts){ if(!h.o){h.o=mesh(heartG,heartM);scene.add(h.o)} h.o.visible=!h.got&&lives<3; h.o.position.set(h.x,h.y+Math.sin(time*3)*.1,-h.d);h.o.rotation.y=time*2.2 }
   for(let i=0;i<PN;i++){const p=parts[i]; if(p.l>0){p.l-=dt;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const k=clamp(p.l/p.L,0,1);pP[i*3]=p.x;pP[i*3+1]=p.y;pP[i*3+2]=p.z;pC[i*3]=p.c.r*k;pC[i*3+1]=p.c.g*k;pC[i*3+2]=p.c.b*k;pS[i]=p.s*(.4+.6*Math.sin(k*Math.PI))}else pS[i]=0}
   for(const k in pG.attributes)pG.attributes[k].needsUpdate=true;
@@ -70,7 +71,7 @@ function advance(dt,draw=true){ clock+=dt; comboT-=dt;
 /* ---- deneme oyuncusu: yalnız test için (adres sonuna #oto) ---- */
 let auto=false,thT=0;
 function sim(c,plan,T0){ const q={...c}; let i=0; for(let t=0;t<T0;t+=1/60){ while(i<plan.length&&plan[i][0]<=t){act(q,plan[i][1]);i++} step(q,1/60); if(hitAt(q)||q.y<-.8)return t } return T0 }
-function autoPlay(){ thT-=DT; if(thT>0)return; thT=.08; const H=1.6; if(sim(s,[],H)>=H)return; let b=[-1,null]; for(const a of ['L','R','J',null]){ const p=a?[[0,a]]:[]; let v=sim(s,p,H); if(v>b[0]+.01)b=[v,a]; if(v>=H)break; for(const t of [.16,.32,.48,.64,.8,1])for(const c of ['J','L','R']){ v=sim(s,[...p,[t,c]],H); if(v>b[0]+.01)b=[v,a]; if(v>=H)break } if(b[0]>=H)break } if(b[1])input(b[1]) }
+function autoPlay(){ thT-=DT; if(thT>0)return; thT=.08; const H=1.6; if(sim(s,[],H)>=H)return; let b=[-1,null]; for(const a of ['L','R','J','D',null]){ const p=a?[[0,a]]:[]; let v=sim(s,p,H); if(v>b[0]+.01)b=[v,a]; if(v>=H)break; for(const t of [.16,.32,.48,.64,.8,1])for(const c of ['J','L','R','D']){ v=sim(s,[...p,[t,c]],H); if(v>b[0]+.01)b=[v,a]; if(v>=H)break } if(b[0]>=H)break } if(b[1])input(b[1]) }
 
 /* ================= Kontroller ================= */
 let td=null; const cv=$('c');
