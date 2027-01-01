@@ -1,12 +1,29 @@
 name: kur
 on:
   workflow_dispatch:
+    inputs:
+      islem:
+        description: "sil = repodaki dosyalari sil, derle = APK yap"
+        type: choice
+        options: [derle, sil]
+        default: derle
 permissions:
-  contents: read
-env:
-  G: 4.4.1
+  contents: write
 jobs:
+  sil:
+    if: inputs.islem == 'sil'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Eski dosyalari sil
+        run: |
+          git ls-files -z | grep -zvE '^(debug\.keystore|\.github/.*)$' | xargs -0 -r git rm -q --
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git diff --cached --quiet || { git commit -m "temizlik" && git push; }
+
   derle:
+    if: inputs.islem == 'derle'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,27 +31,89 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Godot indir
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Android projesi hazirla
         run: |
-          U=https://github.com/godotengine/godot/releases/download/$G-stable
-          wget -q $U/Godot_v$G-stable_linux.x86_64.zip $U/Godot_v$G-stable_export_templates.tpz
-          unzip -q Godot_v$G-stable_linux.x86_64.zip -d $RUNNER_TEMP
-          T=$HOME/.local/share/godot/export_templates/$G.stable
-          mkdir -p $T
-          unzip -q -j Godot_v$G-stable_export_templates.tpz 'templates/android_*' templates/version.txt -d $T
-          rm Godot_v$G-stable_*
+          H=index.html; [ -f $H ] || H=Mango_Kosuyor.html
+          test -f $H || { echo "index.html veya Mango_Kosuyor.html yok"; exit 1; }
+          A=$RUNNER_TEMP/app
+          mkdir -p $A/app/src/main/assets $A/app/src/main/java/com/ganyansosyal/mango
+          find . -maxdepth 1 \( -name '*.js' -o -name '*.css' \) -exec cp {} $A/app/src/main/assets/ \;
+          cp $H $A/app/src/main/assets/index.html
+          [ -f debug.keystore ] && cp debug.keystore $A/app/ || keytool -genkeypair -keystore $A/app/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 10000 -dname "CN=Debug"
+          cat > $A/settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+          cat > $A/app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' }
+          android {
+            namespace 'com.ganyansosyal.mango'
+            compileSdk 34
+            defaultConfig {
+              applicationId 'com.ganyansosyal.mango'
+              minSdk 24
+              targetSdk 34
+              versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+              versionName '1.0'
+            }
+            signingConfigs { debug {
+              storeFile file('debug.keystore')
+              storePassword 'android'
+              keyAlias 'androiddebugkey'
+              keyPassword 'android'
+            } }
+          }
+          EOF
+          cat > $A/app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="Mango Koşuyor" android:hardwareAccelerated="true">
+              <activity android:name=".MainActivity" android:exported="true"
+                android:screenOrientation="portrait"
+                android:configChanges="orientation|screenSize|keyboardHidden"
+                android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > $A/app/src/main/java/com/ganyansosyal/mango/MainActivity.java <<'EOF'
+          package com.ganyansosyal.mango;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.view.View;
+          import android.view.WindowManager;
+          import android.webkit.WebView;
+          public class MainActivity extends Activity {
+            private WebView web;
+            @Override protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+              web = new WebView(this);
+              web.getSettings().setJavaScriptEnabled(true);
+              web.getSettings().setDomStorageEnabled(true);
+              web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+              setContentView(web);
+              web.loadUrl("file:///android_asset/index.html");
+            }
+            @Override public void onWindowFocusChanged(boolean f) {
+              super.onWindowFocusChanged(f);
+              if (f) getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
+            }
+            @Override protected void onPause() { super.onPause(); web.onPause(); }
+            @Override protected void onResume() { super.onResume(); web.onResume(); }
+          }
+          EOF
       - name: APK derle
-        run: |
-          mkdir -p $HOME/.config/godot
-          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_HOME" > $HOME/.config/godot/editor_settings-4.4.tres
-          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$PWD/debug.keystore
-          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
-          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
-          B=$RUNNER_TEMP/Godot_v$G-stable_linux.x86_64
-          $B --headless --path . --import
-          $B --headless --path . --export-debug Android $RUNNER_TEMP/kosu.apk
-          test -f $RUNNER_TEMP/kosu.apk
+        run: cd $RUNNER_TEMP/app && gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: kosu-apk
-          path: ${{ runner.temp }}/kosu.apk
+          name: mango-apk
+          path: ${{ runner.temp }}/app/app/build/outputs/apk/debug/app-debug.apk
