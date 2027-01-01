@@ -1,32 +1,22 @@
 name: kur
 on:
   workflow_dispatch:
-    inputs:
-      islem:
-        description: "sil = repodaki dosyalari sil, derle = APK yap"
-        type: choice
-        options: [derle, sil]
-        default: derle
 permissions:
   contents: write
 jobs:
-  sil:
-    if: inputs.islem == 'sil'
+  derle:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Eski dosyalari sil
+      - name: Dosyalari kur
         run: |
-          git ls-files -z | grep -zvE '^(debug\.keystore|\.github/.*)$' | xargs -0 -r git rm -q --
+          [ -f oyun.zip ] || exit 0
+          unzip -o oyun.zip
+          rm oyun.zip
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git diff --cached --quiet || { git commit -m "temizlik" && git push; }
-
-  derle:
-    if: inputs.islem == 'derle'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+          git add -A
+          git diff --cached --quiet || { git commit -m "oyun dosyalari" && git push; }
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -36,12 +26,11 @@ jobs:
           gradle-version: '8.9'
       - name: Android projesi hazirla
         run: |
-          H=index.html; [ -f $H ] || H=Mango_Kosuyor.html
-          test -f $H || { echo "index.html veya Mango_Kosuyor.html yok"; exit 1; }
+          for f in index.html three.js modeller.js harita.js oyun.js fontlar.css; do test -f $f || { echo "$f yok, oyun.zip yukle"; exit 1; }; done
           A=$RUNNER_TEMP/app
           mkdir -p $A/app/src/main/assets $A/app/src/main/java/com/ganyansosyal/mango
           find . -maxdepth 1 \( -name '*.js' -o -name '*.css' \) -exec cp {} $A/app/src/main/assets/ \;
-          cp $H $A/app/src/main/assets/index.html
+          cp index.html $A/app/src/main/assets/index.html
           [ -f debug.keystore ] && cp debug.keystore $A/app/ || keytool -genkeypair -keystore $A/app/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 10000 -dname "CN=Debug"
           cat > $A/settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
