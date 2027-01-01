@@ -1,4 +1,4 @@
-/* ================= Dünyalar: her 5 bölümde yeni harita (1-4 orman, 5 lav, 10 buz, 15 şeker, 20+ uzay) ================= */
+/* ================= Dünyalar: her 2 bölümde yeni harita (1-2 orman, 3-4 lav, 5-6 buz, 7-8 şeker, 9-10 uzay, sonra baştan) ================= */
 const lam=(color,e=0,ei=1,o={})=>new T.MeshLambertMaterial({color,emissive:e,emissiveIntensity:ei,...o});
 const basic=(color,o={})=>new T.MeshBasicMaterial({color,...o});
 const ico=(r,d=0)=>new T.IcosahedronGeometry(r,d), sph=(r)=>new T.SphereGeometry(r,18,14), box=(w,h,d)=>new T.BoxGeometry(w,h,d), cone=(r,h,s=8)=>new T.ConeGeometry(r,h,s), tor=(r,t,a=TAU)=>new T.TorusGeometry(r,t,10,28,a);
@@ -24,7 +24,7 @@ const WORLDS=[
   side:0x2c2650, wall:0x181434, rocks:[0x5a5480,0x464068,0x6e689a], arm:[0x60ffd0,0x10c090], tA:()=>tex('#3a4270',g=>{g.strokeStyle='#40f0ff';g.lineWidth=7;g.strokeRect(14,14,228,228);lines(g,3,'#9a6aff',4);blobs(g,8,['#48528a'],10,30)}), tB:()=>tex('#9a98b8',g=>{for(let i=0;i<14;i++){const x=rr(20,236),y=rr(20,236),r=rr(8,28);g.fillStyle='#6c6a8c';poly(g,x,y,r,12,.08);g.fillStyle='#b6b4d4';poly(g,x+3,y+5,r*.7,12,.08)}}),
   mus:{mel:[0,-1,7,-1,12,-1,10,7,3,-1,10,-1,15,14,10,-1,5,-1,12,-1,17,-1,15,12,7,10,14,-1,12,-1,-1,-1],bas:[0,0,-4,-4,3,3,-2,-2],root:440,wave:'triangle',vol:.3,step:.17}, ambient:[0xffffff,0x9a8aff,0]}
 ];
-const worldOfL=l=>Math.min(4,(l/5)|0);
+const worldOfL=l=>(((l-1)/2)|0)%5;
 for(let i=1;i<WORLDS.length;i++){ const W=WORLDS[i], m=f=>new Inst(tileG,mat({map:f(),vertexColors:true},.1),170,true);
   W.ta=m(W.tA); W.tb=m(W.tB);
   W.dirt=new Inst(dirtG,mat({map:canvasTex(512,512,(g,w)=>{g.drawImage(W.tA().image,0,0,w,w);g.drawImage(W.tB().image,112,0,288,256);g.drawImage(W.tB().image,112,256,288,256)},true)},.05),26);
