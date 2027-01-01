@@ -47,7 +47,7 @@ function visuals(dt,time){
   sun.position.set(-11,17,-s.d+6);sun.target.position.set(0,0,-s.d-5.500);
 }
 function camera(dt){ const menu=state==='menu', land=cam.aspect>1, k=1-Math.exp(-dt*(menu?4:9));
-  const tx=menu?0:s.x*.72, ty=menu?2.300:4.050+Math.max(0,s.y)*.3, back=menu?6.700:land?7.600:7.100; camS.x=lerp(camS.x,tx,k);camS.y=lerp(camS.y,ty,k);camS.z=lerp(camS.z,back,k);
+  const tx=menu?0:s.x*.72, ty=menu?3.100:4.050+Math.max(0,s.y)*.3, back=menu?9.800:land?7.600:7.100; camS.x=lerp(camS.x,tx,k);camS.y=lerp(camS.y,ty,k);camS.z=lerp(camS.z,back,k);
   camL.x=lerp(camL.x,menu?0:s.x*.6,k);camL.y=lerp(camL.y,menu?.9:1.450+Math.max(0,s.y)*.22,k); shake*=Math.exp(-dt*7);
   cam.position.set(camS.x+R1()*shake*.4,camS.y+R1()*shake*.4,-s.d+camS.z); cam.lookAt(camL.x,camL.y,-s.d-5) }
 

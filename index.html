@@ -70,16 +70,29 @@ h1{margin:0;color:#fff;font-size:clamp(54px,17vw,104px);line-height:.88;text-sha
 .card dl div{display:flex;justify-content:space-between;align-items:baseline;padding:8px 15px;border-radius:14px;background:#ffe6b0}
 .card dd{margin:0;font-size:25px}
 .card .big{width:100%}
+.mwrap{width:min(100%,370px);display:grid;gap:12px}
+.mwrap .how{margin:0;width:100%}
+.mpanel{padding:16px 16px 20px;border-radius:30px;background:var(--cream);box-shadow:0 9px 0 #d79a4d,0 20px 40px rgba(0,40,40,.35);display:grid;gap:16px}
+.mpanel .big{width:100%}
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mrow button{height:52px;border-radius:17px;background:#ffe6b0;box-shadow:0 4px 0 #d79a4d;font-size:18px}
 .dim{background:rgba(5,60,70,.48)}
 </style>
 <section id="menu" class="scr">
   <h1>Mango<br>Koşuyor</h1><p id="best"></p>
-  <button id="play" class="big push">Başla</button>
-  <ul class="how">
+  <div class="push mwrap">
+  <ul class="how" id="how" hidden>
     <li><svg width="44" height="26" viewBox="0 0 44 26" fill="none" stroke="#ff7a1a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h36M11 6l-7 7 7 7M33 6l7 7-7 7"/></svg>Kaydır, şerit değiştir</li>
     <li><svg width="30" height="26" viewBox="0 0 30 26" fill="none" stroke="#ff7a1a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 23V4M7 11l8-8 8 8"/></svg>Dokun, zıpla</li>
     <li><svg width="30" height="26" viewBox="0 0 30 26" fill="none" stroke="#ff7a1a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11l8-8 8 8M7 22l8-8 8 8"/></svg>Havada dokun, çift zıpla</li>
   </ul>
+  <div class="mpanel">
+    <button id="play" class="big">Başla</button>
+    <div class="mrow">
+      <button id="msnd">Ses: Açık</button>
+      <button onclick="const u=document.getElementById('how');u.hidden=!u.hidden">Nasıl oynanır?</button>
+    </div>
+  </div></div>
 </section>
 <section id="paused" class="scr dim" hidden><div class="card"><h2>Mola</h2><button id="resume" class="big">Devam et</button></div></section>
 <section id="over" class="scr dim" hidden><div class="card"><h2 id="ohead">Yine dene!</h2><dl class="num">
@@ -90,6 +103,7 @@ h1{margin:0;color:#fff;font-size:clamp(54px,17vw,104px);line-height:.88;text-sha
 <script src="modeller.js"></script>
 <script src="harita.js"></script>
 <script src="oyun.js"></script>
+<script>(()=>{const m=document.getElementById('msnd'),f=()=>m.textContent=mute?'Ses: Kapalı':'Ses: Açık';m.onclick=()=>{document.getElementById('snd').click();f()};f()})()</script>
 
 </body>
 </html>
