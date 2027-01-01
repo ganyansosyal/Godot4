@@ -11,7 +11,7 @@ const store={get(k){try{return +localStorage.getItem(k)||0}catch{return 0}},set(
 
 /* ================= Oyun kuralları (çizimden bağımsız) ================= */
 const LW=2.2, G=48, JV=14.6, JV2=13, AIR=2*JV/G;          // şerit eni, yerçekimi, zıplama
-const rows=new Map(); let plats=[], spikes=[], rotors=[], obs=[], coins=[], hearts=[], safes=[], gates=[], secs=[];
+const rows=new Map(); let plats=[], spikes=[], rotors=[], coins=[], hearts=[], safes=[], gates=[], secs=[];
 const platX=(p,t)=>p.x+(p.amp?Math.sin(t*p.w+p.ph)*p.amp:0);
 function groundAt(x,d,t){
   for(const dd of [0,.35,-.35]){ const r=rows.get(Math.floor((d+dd)/LW));
@@ -19,10 +19,7 @@ function groundAt(x,d,t){
   for(const p of plats) if(Math.abs(d-p.d)<p.hl+.35 && Math.abs(x-platX(p,t))<p.hw+.15) return 0;
   return null;
 }
-const thAt=d=>{for(const q of secs) if(d>=q.d0&&d<q.d1) return worldOfL(q.l); return 0};
 function hitAt(s){
-  for(const o of obs){ if(Math.abs(o.d-s.d)>30)continue; const p=poseO(o,s.d); if(!p)continue;
-    if(Math.abs(s.d-p.d)<p.hl+.3 && Math.abs(s.x-p.x)<p.hw+.3 && s.y<p.y1-.15 && s.y+(s.slide>0?.4:1.3)>p.y0+.1) return o; }
   for(const q of spikes) if(Math.abs(s.d-q.d)<.72 && s.y<.55) for(const l of q.l) if(Math.abs(s.x-(l-1)*LW)<1.15) return q;
   for(const r of rotors){ const px=s.x-r.x, pd=s.d-r.d; if(px*px+pd*pd>(r.len+1)**2) continue;
     if(r.solid && px*px+pd*pd<.62 && s.y<1.15) return r;
@@ -32,14 +29,13 @@ function hitAt(s){
   return null;
 }
 const newS=()=>({t:0,d:LW*1.5,x:0,y:0,vy:0,lane:1,v:0,on:true,air:0,j:0,buf:0});
-function jump(s){ const low=thAt(s.d)===4; s.slide=0; if(s.on||(s.air<.1&&s.j===0)){s.vy=low?12.3:JV;s.j=1;s.on=false;return 1}
-  if(s.j<2){s.vy=low?11:JV2;s.j=2;s.on=false;return 2} s.buf=.14; return 0 }
+function jump(s){ s.slide=0; if(s.on||(s.air<.1&&s.j===0)){s.vy=JV;s.j=1;s.on=false;return 1}
+  if(s.j<2){s.vy=JV2;s.j=2;s.on=false;return 2} s.buf=.14; return 0 }
 function act(s,a){ if(a==='L')s.lane=Math.max(0,s.lane-1); else if(a==='R')s.lane=Math.min(2,s.lane+1); else if(a==='J')return jump(s); else if(a==='D'){s.slide=.7; if(!s.on)s.vy=-30} return 0 }
 function step(s,dt){ // 'land' | 'jump' | undefined
-  s.t+=dt; if(s.slide>0)s.slide-=dt; const th=thAt(s.d), pd=s.d; if(s.y>-.75) s.d+=s.v*dt;
-  for(const o of obs){ if(o.k==='wind'){ if(pd<o.d&&s.d>=o.d) s.lane=clamp(s.lane+o.dir,0,2) } else if(o.k==='jelly'&&s.on&&Math.abs(s.d-o.d)<.8&&Math.abs(s.x-(o.l-1)*LW)<1.1){ s.vy=JV*1.2;s.j=1;s.on=false;return 'jump' } }
-  const tx=(s.lane-1)*LW; s.x+=clamp(tx-s.x,-(th===2?11:24)*dt,(th===2?11:24)*dt);
-  s.buf-=dt; s.vy-=(th===4?34:G)*dt; const ny=s.y+s.vy*dt, g=s.vy<=0?groundAt(s.x,s.d,s.t):null;
+  s.t+=dt; if(s.slide>0)s.slide-=dt; if(s.y>-.75) s.d+=s.v*dt;
+  const tx=(s.lane-1)*LW; s.x+=clamp(tx-s.x,-24*dt,24*dt);
+  s.buf-=dt; s.vy-=G*dt; const ny=s.y+s.vy*dt, g=s.vy<=0?groundAt(s.x,s.d,s.t):null;
   if(g!==null&&ny<=g&&s.y>=g-.75){ const was=s.on; s.y=g;s.vy=0;s.on=true;s.air=0;s.j=0;
     if(s.buf>0){jump(s);return 'jump'} return was?undefined:'land' }
   s.y=ny; s.on=false; s.air+=dt;
@@ -217,7 +213,7 @@ const shineM=new T.MeshBasicMaterial({color:0xffc9ec,transparent:true,opacity:.7
 function mkRotor(r){ const g=new T.Group(); g.add(mesh(GE.base,steelD,0,.1)); const top=Math.max(...r.arms.map(a=>a.h)); const po=mesh(GE.post,gold,0,(top+.1)/2); po.scale.y=top; g.add(po);
   r.arms.forEach(a=>{ const s=new T.Group(); s.position.y=a.h; s.add(mesh(GE.hub,steel),mesh(GE.ring,steelD,0,.16),mesh(GE.ring,steelD,0,-.16));
     for(let k=0;k<4;k++){const b=mesh(GE.bolt,capM,Math.cos(k*TAU/4+.785)*.38,0,Math.sin(k*TAU/4+.785)*.38,false);b.rotation.set(Math.PI/2,0,-k*TAU/4+.785,'YXZ');s.add(b)}
-    for(let k=0;k<a.n;k++){const q=new T.Group();q.rotation.y=k*TAU/a.n;const L=r.len-.3,ar=mesh(GE.arm,r.th?WORLDS[r.th].armM:pinkM,.3+L/2,0,0);ar.scale.y=L;ar.rotation.z=Math.PI/2;const sh=mesh(GE.shine,shineM,.3+L/2,.125,0,false);sh.scale.y=L*.94;sh.rotation.z=Math.PI/2;const e=mesh(GE.end,capM,r.len,0,0);e.rotation.z=Math.PI/2;q.add(ar,sh,e);s.add(q)}
+    for(let k=0;k<a.n;k++){const q=new T.Group();q.rotation.y=k*TAU/a.n;const L=r.len-.3,ar=mesh(GE.arm,pinkM,.3+L/2,0,0);ar.scale.y=L;ar.rotation.z=Math.PI/2;const sh=mesh(GE.shine,shineM,.3+L/2,.125,0,false);sh.scale.y=L*.94;sh.rotation.z=Math.PI/2;const e=mesh(GE.end,capM,r.len,0,0);e.rotation.z=Math.PI/2;q.add(ar,sh,e);s.add(q)}
     a.o=s; g.add(s) });
   g.add(mesh(GE.cap,gold,0,top+.28)); g.position.set(r.x,0,-r.d); scene.add(g); r.o=g }
 
@@ -228,7 +224,7 @@ const ext=(w,l,c,h,b=.06)=>{const g=new T.ExtrudeGeometry(octo(w,l,c),{depth:h,b
 const cyan=new T.MeshBasicMaterial({color:0x8cf4ff}), hexM=new T.MeshStandardMaterial({map:hexT,emissiveMap:hexT,emissive:0xffffff,emissiveIntensity:.5,roughness:.25}); hexM.envMap=scene.userData.env;hexM.envMapIntensity=.5;
 const flameM=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{uT},vertexShader:'varying vec2 u;uniform float uT;void main(){u=uv;vec3 p=position;p.xz*=1.+.09*sin(uT*31.+p.y*7.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',fragmentShader:'varying vec2 u;uniform float uT;void main(){float a=pow(u.y,1.4)*(.8+.2*sin(uT*40.+u.y*20.));gl_FragColor=vec4(mix(vec3(.1,.55,1.),vec3(.65,1.,1.),u.y),a*.85);}'});
 const platCache={};
-function mkPlat(p){ if(p.th){ const W=WORLDS[p.th], g=new T.Group(); const top=mesh(rbox(p.hw*2,.5,p.hl*2,.18,2),new T.MeshLambertMaterial({map:W.tA()}),0,-.25); g.add(top,mesh(cone(p.hw*.9,2,7),lam(W.rocks[0],W.rocks[0],.25,{flatShading:true}),0,-1.5)); g.children[1].rotation.x=Math.PI; g.children[1].scale.z=p.hl/p.hw; g.rotation.order='YXZ'; scene.add(g); p.o=g; p.dip=0;p.tx=0;p.tz=0; return } const key=p.hw.toFixed(1)+'_'+p.hl.toFixed(1); const G=platCache[key]||(platCache[key]=(()=>{const w=p.hw,l=p.hl,c=.62;const top=new T.ShapeGeometry(octo(w-.34,l-.34,c*.85));top.rotateX(-Math.PI/2);const a=top.attributes.position,u=top.attributes.uv;for(let i=0;i<a.count;i++)u.setXY(i,a.getX(i)/4.600+.5,a.getZ(i)/4.600+.5);
+function mkPlat(p){ const key=p.hw.toFixed(1)+'_'+p.hl.toFixed(1); const G=platCache[key]||(platCache[key]=(()=>{const w=p.hw,l=p.hl,c=.62;const top=new T.ShapeGeometry(octo(w-.34,l-.34,c*.85));top.rotateX(-Math.PI/2);const a=top.attributes.position,u=top.attributes.uv;for(let i=0;i<a.count;i++)u.setXY(i,a.getX(i)/4.600+.5,a.getZ(i)/4.600+.5);
       return {up:ext(w-.06,l-.06,c,.2),strip:ext(w-.07,l-.07,c,.12,0),low:ext(w-.08,l-.08,c,.14),top}})());
   const g=new T.Group(); g.add(mesh(G.up,steel,0,-.27),mesh(G.strip,cyan,0,-.42,0,false),mesh(G.low,steel,0,-.62)); const t=mesh(G.top,hexM,0,.005,0,false);g.add(t);
   for(const z of [-1,1]){const b=mesh(new T.BoxGeometry(1.1,.3,.16),steelD,0,-.15,z*(p.hl-.03));g.add(b)}
