@@ -13,15 +13,20 @@ var nesneler = []
 var yazi = Label.new()
 var golge: MeshInstance3D
 var parca = {}
+var govde = Node3D.new()
+var anim: AnimationPlayer
+var basladi = false
+var kaydi = false
 
 func _ready():
     var kamera = Camera3D.new()
-    kamera.position = Vector3(0, 4.2, 6)
+    kamera.position = Vector3(0, 3.5, 4.8)
     kamera.rotation_degrees.x = -22
     add_child(kamera)
     var isik = DirectionalLight3D.new()
     isik.rotation_degrees = Vector3(-55, 30, 0)
     isik.shadow_enabled = true
+    isik.light_energy = 0.75
     isik.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
     isik.directional_shadow_max_distance = 30.0
     add_child(isik)
@@ -29,26 +34,31 @@ func _ready():
     var ortam = WorldEnvironment.new()
     ortam.environment = Environment.new()
     ortam.environment.background_mode = Environment.BG_COLOR
-    ortam.environment.background_color = Color("9fdcea")
+    ortam.environment.background_color = Color("7cc8e0")
+    ortam.environment.fog_enabled = true
+    ortam.environment.fog_light_color = Color("7cc8e0")
+    ortam.environment.fog_density = 0.014
     ortam.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    ortam.environment.ambient_light_color = Color.WHITE
-    ortam.environment.ambient_light_energy = 0.5
+    ortam.environment.ambient_light_color = Color("c8d8e8")
+    ortam.environment.ambient_light_energy = 0.35
     add_child(ortam)
     for i in 30:
         var sira = Node3D.new()
         sira.position.z = 6 - i * 2.0
         for s in [-1, 0, 1]:
-            var renk = "f4c83c" if (i + s) % 2 == 0 else "79c043"
+            var renk = "e0a820" if (i + s) % 2 == 0 else "549a2c"
             kutu(sira, Vector3(1.55, 0.4, 1.95), Vector3(s * SERIT, -0.2, 0), renk)
         for yan in [-1, 1]:
-            kutu(sira, Vector3(2, 0.8, 2), Vector3(yan * 3.4, -0.3, 0), "3f8f5a")
-            kutu(sira, Vector3(40, 0.8, 2), Vector3(yan * 24.4, -0.4, 0), "357a4a")
+            kutu(sira, Vector3(2, 0.8, 2), Vector3(yan * 3.4, -0.3, 0), "2c6e40")
+            kutu(sira, Vector3(40, 0.8, 2), Vector3(yan * 24.4, -0.4, 0), "275f38")
             orman(sira, yan)
         add_child(sira)
         nesneler.append({"d": sira, "tur": "yol"})
     for i in 6:
         engel(-18.0 - i * 10.0)
     add_child(oyuncu)
+    oyuncu.add_child(govde)
+    govde.rotation.y = PI
     var daire = CylinderMesh.new()
     daire.top_radius = 0.55
     daire.bottom_radius = 0.55
@@ -61,13 +71,13 @@ func _ready():
         var model = load("res://karakter.glb").instantiate()
         model.rotation_degrees.y = 180
         model.scale = Vector3.ONE * 0.8
-        oyuncu.add_child(model)
+        govde.add_child(model)
         var a = model.find_child("AnimationPlayer", true, false)
         if a and a.has_animation("Running"):
+            anim = a
             a.get_animation("Running").loop_mode = Animation.LOOP_LINEAR
-            a.play("Running")
     else:
-        kure(oyuncu, 0.6, Vector3(0, 0.8, 0), "10cfe0")
+        kure(govde, 0.6, Vector3(0, 0.8, 0), "10cfe0")
     var katman = CanvasLayer.new()
     yazi.position = Vector2(30, 60)
     yazi.add_theme_font_size_override("font_size", 48)
@@ -140,6 +150,12 @@ func koy(ust, ad, konum, olcek):
     ust.add_child(n)
 
 func orman(ust, yan):
+    var x2 = yan * randf_range(5.5, 8.0)
+    var z2 = randf_range(-0.9, 0.9)
+    var o2 = randf_range(1.0, 1.7)
+    koy(ust, "govde", Vector3(x2, 1.3 * o2, z2), o2)
+    koy(ust, "tac", Vector3(x2, 3.0 * o2, z2), o2)
+    koy(ust, "cali", Vector3(yan * randf_range(4.5, 6.5), 0.3, randf_range(-0.9, 0.9)), randf_range(1.0, 1.8))
     # büyük ağaç ya da palmiye
     var x = yan * randf_range(4.2, 7.0)
     var z = randf_range(-0.9, 0.9)
@@ -191,31 +207,47 @@ func _unhandled_input(e):
     if e is InputEventScreenTouch:
         if e.pressed:
             basma = e.position
-            return
-        if bitti:
+            kaydi = false
+        elif bitti:
             get_tree().reload_current_scene()
-            return
+        elif not basladi:
+            basladi = true
+            if anim:
+                anim.play("Running")
+    elif e is InputEventScreenDrag and basladi and not bitti and not kaydi:
         var f = e.position - basma
-        if f.length() < 40:
+        if f.length() < 30:
             return
+        kaydi = true
         if abs(f.x) > abs(f.y):
             serit = clamp(serit + int(sign(f.x)), -1, 1)
         elif f.y < 0 and oyuncu.position.y <= 0:
+            egilme = 0.0
             dikey = 9.0
         elif f.y > 0:
             egilme = 0.7
-            dikey = -9.0
+            dikey = -12.0
 
 func _process(dt):
     if bitti:
         return
+    if not basladi:
+        yazi.text = "Başlamak için dokun"
+        return
     hiz += dt * 0.15
     dikey -= 24.0 * dt
     oyuncu.position.y = max(0.0, oyuncu.position.y + dikey * dt)
-    oyuncu.position.x = lerp(oyuncu.position.x, serit * SERIT, min(1.0, dt * 12))
+    oyuncu.position.x = lerp(oyuncu.position.x, serit * SERIT, min(1.0, dt * 22))
     egilme -= dt
     golge.position.x = oyuncu.position.x
-    oyuncu.scale.y = 0.5 if egilme > 0 else 1.0
+    var k = min(1.0, dt * 16)
+    var kayiyor = egilme > 0
+    govde.rotation.y = lerp_angle(govde.rotation.y, 0.0, min(1.0, dt * 12))
+    govde.rotation.x = lerp(govde.rotation.x, 1.1 if kayiyor else 0.0, k)
+    govde.position.y = lerp(govde.position.y, 0.25 if kayiyor else 0.0, k)
+    govde.rotation.z = clamp((oyuncu.position.x - serit * SERIT) * 0.22, -0.35, 0.35)
+    if anim:
+        anim.speed_scale = 0.0 if kayiyor else 1.0
     for o in nesneler:
         var d = o["d"]
         var eski = d.position.z
