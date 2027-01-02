@@ -13,6 +13,7 @@ jobs:
           [ -f oyun.zip ] || exit 0
           unzip -o oyun.zip
           rm oyun.zip
+          rm -f model.js harita_resim.js bolum4_onizleme.png dunyalar.js haritalar.js kit.js kit_resim.js
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add -A
