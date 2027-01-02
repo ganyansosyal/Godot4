@@ -15,19 +15,19 @@ const spor=rig.legs.map((leg,i)=>{const g=resim(i?'sol':'sag',.85,true);g.visibl
 const GOREV=[['takla','takla at',30],['zipla','kez zıpla',50],['altin','altın topla',300],['roket','roket al',3],['kay','kaykay kullan',3]];
 let carpan=store.get('mango.carpan')||1, sira=store.get('mango.sira'), ilerleme=store.get('mango.ilerleme');
 const gorev=()=>{const g=GOREV[sira%GOREV.length];return {id:g[0],ad:g[1],n:g[2]*(1+Math.floor(sira/GOREV.length))}};
-function say(id,n=1){const g=gorev();if(g.id!==id)return;ilerleme+=n;
+function say(id,n=1){return;const g=gorev();if(g.id!==id)return;ilerleme+=n;
   if(ilerleme>=g.n){ilerleme=0;sira++;carpan++;store.set('mango.carpan',carpan);store.set('mango.sira',sira);toast('Görev tamam!','Puan çarpanı x'+carpan);play('win')}
   store.set('mango.ilerleme',ilerleme)}
 const ahsap="background:linear-gradient(#a8682f,#7d4a1e);box-shadow:0 3px 0 #5e3614;border:2px solid #d69a55;color:#fff4d9;font-family:'Baloo 2',sans-serif;font-weight:800";
 const pano=document.createElement('div');pano.style.cssText="grid-column:1/-1;position:relative;height:80px;margin:0 -14px;color:#fff4d9;font-family:'Baloo 2',sans-serif;font-weight:800;text-align:center;white-space:nowrap";
 pano.innerHTML=`<svg viewBox="0 0 400 80" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><path d="M0 2Q200 34 400 2" fill="none" stroke="#d9a562" stroke-width="4"/><path d="M44 18Q200 30 356 18L336 52Q330 60 318 60L272 60L258 74Q254 78 246 78L154 78Q146 78 142 74L128 60L82 60Q70 60 64 52Z" fill="#8a5226" stroke="#c98a4b" stroke-width="2.5"/></svg><div style="position:relative;padding-top:29px;font-size:min(3.3vw,14px);line-height:18px"></div><div style="position:relative;margin-top:5px;font-size:min(3.4vw,14px);line-height:18px"></div>`;
-const kalp=$('hearts');kalp.parentNode.insertBefore(pano,kalp);kalp.style.justifyContent='center';
-const kutu=document.createElement('div');kutu.style.cssText="position:fixed;left:10px;top:25vh;display:flex;flex-direction:column;gap:22px;z-index:5";$('hud').appendChild(kutu);
+const kalp=$('hearts');kalp.style.justifyContent='center';
+const kutu=document.createElement('div');kutu.style.cssText="position:fixed;left:10px;top:25vh;display:flex;flex-direction:column;gap:22px;z-index:5";
 const dugme={};for(const k of ['kay','ayak','jet']){const b=document.createElement('button');b.style.cssText=ahsap+";position:relative;width:62px;height:62px;border-radius:50%;padding:6px;pointer-events:auto";
   b.innerHTML=`<img src="${EIMG['i_'+k].u}" style="width:100%;height:100%;object-fit:contain"><span style="position:absolute;right:-8px;bottom:-6px;background:#7d4a1e;border-radius:10px;padding:0 6px;font-size:13px;white-space:nowrap;border:2px solid #d69a55"></span><span style="display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:-18px;background:#7d4a1e;border:2px solid #d69a55;border-radius:10px;padding:0 8px;font-size:13px;white-space:nowrap;z-index:1"></span>`;
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();kullan(k)});kutu.appendChild(b);dugme[k]=b}
-let ucK=0,list=[],nextD=70,sure={jet:0,ayak:0,iki:0,kay:0},hak={kay:1,ayak:1,jet:1},n=0,puan=0,lastT=0,lastD=0,lastGot=0,kayardi=false,yerde=true,para=0;
-const temizle=()=>{list.forEach(o=>scene.remove(o.o));list=[];sure={jet:0,ayak:0,iki:0,kay:0};hak={kay:1,ayak:1,jet:1};n=0;puan=0;lastGot=0};
+let ucK=0,list=[],nextD=70,sure={jet:0,ayak:0,iki:0,kay:0},hak={kay:0,ayak:0,jet:0},n=0,puan=0,lastT=0,lastD=0,lastGot=0,kayardi=false,yerde=true,para=0;
+const temizle=()=>{list.forEach(o=>scene.remove(o.o));list=[];sure={jet:0,ayak:0,iki:0,kay:0};hak={kay:0,ayak:0,jet:0};n=0;puan=0;lastGot=0};
 const SURE={kay:12,ayak:12,jet:10};
 function kullan(k){if(state!=='run'||hak[k]<1||sure[k]>0)return;hak[k]--;sure[k]=SURE[k];play('dbl');
   if(k==='kay'){say('kay');toast('Kaykay!','1 çarpmadan korur')}
@@ -51,7 +51,7 @@ R.render=(sc,cam)=>{
   if(state==='run'){
     nextD=Math.max(nextD,s.d+40);
     while(nextD<s.d+60){const x=(Math.floor(Math.random()*3)-1)*LW;
-      if(groundAt(x,nextD,s.t)!==null){const tip=['kay','ayak','jet','iki'][n++%4],o=resim('i_'+tip,1.25);o.position.set(x,1.1,-nextD);scene.add(o);list.push({tip,x,d:nextD,o});nextD+=90+Math.random()*40}else nextD+=3}
+      if(groundAt(x,nextD,s.t)!==null){const tip=['kay','ayak','jet','iki'][n++%4];if(tip!=='iki'){nextD+=90+Math.random()*40;continue}const o=resim('i_'+tip,1.25);o.position.set(x,1.1,-nextD);scene.add(o);list.push({tip,x,d:nextD,o});nextD+=90+Math.random()*40}else nextD+=3}
     list=list.filter(q=>{if(Math.abs(q.d-s.d)<1&&Math.abs(q.x-s.x)<1.1&&s.y<2.4){al(q.tip);scene.remove(q.o);return false}if(q.d<s.d-6){scene.remove(q.o);return false}return true});
     for(const k in sure)if(k!=='jet')sure[k]=Math.max(0,sure[k]-dt);
     if(sure.jet>0){sure.jet-=dt;
