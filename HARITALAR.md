@@ -21,3 +21,4 @@ Yeni harita eklerken önce buraya bak: engeller tekrar etmesin.
 
 ## Güçlendirmeler (ekstra.js)
 Roket, kaykay (çift dokunma), süper ayakkabı, 2x altın, görevler (kalıcı puan çarpanı).
+Roket, kaykay, ayakkabı biriktirilir; soldaki düğmeye basınca kullanılır.
