@@ -99,13 +99,13 @@ h1{margin:0;color:#fff;font-size:clamp(54px,17vw,104px);line-height:.88;text-sha
   <div><dt>Mesafe</dt><dd id="om"></dd></div><div><dt>Altın</dt><dd id="oc"></dd></div><div><dt>Rekor</dt><dd id="ob"></dd></div></dl>
   <button id="again" class="big">Tekrar oyna</button></div></section>
 
-<div id="yukle" style="position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:18px;background:#7fd6df;color:#fff;font:700 22px sans-serif;transition:opacity .35s">
-<i style="width:56px;height:56px;border-radius:50%;border:7px solid rgba(255,255,255,.4);border-top-color:#ff7a1a;animation:don 1s linear infinite"></i>Yükleniyor…
+<div id="yukle" style="position:fixed;inset:0;z-index:99;display:grid;align-content:end;justify-items:center;gap:10px;padding-bottom:5vh;background:#ff8a1e url(acilis.jpg) center/100% 100%;color:#fff;font:700 22px sans-serif;transition:opacity .35s">
+<i style="width:40px;height:40px;border-radius:50%;border:7px solid rgba(255,255,255,.4);border-top-color:#ff7a1a;animation:don 1s linear infinite"></i>Yükleniyor…
 <style>@keyframes don{to{transform:rotate(360deg)}}</style></div>
 <script>
 /* Önce yükleme ekranı çizilir, sonra oyun yüklenir */
 requestAnimationFrame(()=>requestAnimationFrame(()=>{
-  const list=['three.js', 'modeller.js', 'harita.js', 'oyun.js', 'kutlama.js'];
+  const list=['three.js', 'modeller.js', 'harita.js', 'oyun.js', 'engeller.js', 'kutlama.js'];
   list.forEach((src,i)=>{ const s=document.createElement('script'); s.src=src; s.async=false;
     if(i===list.length-1) s.onload=()=>{ (()=>{const m=document.getElementById('msnd'),f=()=>m.textContent=mute?'Ses: Kapalı':'Ses: Açık';m.onclick=()=>{document.getElementById('snd').click();f()};f()})();
       camS.set(0,3.1,9.8);
