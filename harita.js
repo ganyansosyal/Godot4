@@ -63,7 +63,7 @@ function path(l){ const v=speedOf(l), d0=genD, n=Math.ceil(v*3.300/(LW*4))*4, r0
   hearts.push({x:0,d:d0+v*.7,y:1.300}); gates.push({d:d0+2.5,l}); safes.push({d:d0+1,l:1}); endLip(d0,3.300,1);
   genD=d1; land(d0,d1,true); secs.push({type:'dirt',d0,d1,l}) }
 let queue=[], full=true; // bölüm parça parça üretilir: her karede en çok bir parça
-function genPart(){ if(!queue.length){ const l=lvlGen++, f=l===1, L={l,d0:genD,d1:Infinity}; levels.push(L); queue=[()=>tiles(l,f),()=>chasm(l,f),...(f?[]:[()=>tiles(l),()=>chasm(l)]),()=>{path(l);L.d1=genD}] } queue.shift()() }
+function genPart(){ if(!queue.length){ const l=lvlGen++, f=l===1, L={l,d0:genD,d1:Infinity}; levels.push(L); queue=l>3&&window.volkan?[()=>{volkan(l);L.d1=genD}]:[()=>tiles(l,f),()=>chasm(l,f),...(f?[]:[()=>tiles(l),()=>chasm(l)]),()=>{path(l);L.d1=genD}] } queue.shift()() }
 let levels=[];
 function ensure(d){ while(genD<d+115) genPart(); if(queue.length||genD<d+220) genPart() }
 function cull(d){ for(const i of insts)i.drop(d); const k=(a)=>a.filter(o=>{if(o.d>d-4)return true;if(o.o)scene.remove(o.o);return false}); plats=k(plats);rotors=k(rotors);decos=k(decos);hearts=k(hearts);spikes=k(spikes);gates=k(gates);

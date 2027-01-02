@@ -2,10 +2,10 @@
 window.BOLUMLER=[
  {ad:'Orman Patikası'},{ad:'Sarmaşıklı Köprü'},{ad:'Antik Orman Tapınağı'},
  /* hiz: çarpan · aralik: engeller arası mesafe · odul: bölüm sonu altın · isik: parlaklık · kemer: tapınak sıklığı */
- {ad:'Yosunlu Kemerler',hiz:1.05,aralik:22,odul:40,isik:.92,kemer:34,engel:['bar','mag','log','shield','coco','jumppad','rock','speed']},
- {ad:'Dev Ağaç Kökleri',hiz:1.10,aralik:19,odul:60,isik:.84,kemer:24,engel:['coco','log','mag','bar','speed','rock','coco','shield','jumppad']}
+ {ad:'Volkan Tapınağı',hiz:1.05,aralik:22,odul:40,isik:.92,kemer:34,engel:['bar','mag','log','shield','coco','jumppad','rock','speed']},
+ {ad:'Lav Zirvesi',hiz:1.10,aralik:19,odul:60,isik:.84,kemer:24,engel:['coco','log','mag','bar','speed','rock','coco','shield','jumppad']}
 ];
-window.bolumAyar=()=>curL<4?null:BOLUMLER[3+(curL-4)%2];
+window.bolumAyar=()=>null; // 4. bölümden sonrası volkan.js'te
 (()=>{
 const T=THREE,M=c=>new T.MeshLambertMaterial({color:c});
 const stone=M(0x9a9c84),dark=M(0x6f735f),moss=M(0x4fa83a),wood=M(0x9a6232);

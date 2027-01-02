@@ -31,7 +31,7 @@ const bubble=new T.Mesh(new T.SphereGeometry(1.15,20,14),new T.MeshBasicMaterial
 const timer=document.createElement('div'); timer.style.cssText="position:fixed;left:14px;bottom:24px;z-index:5;display:none;padding:6px 16px;border-radius:14px;background:#8a5428;box-shadow:0 4px 0 #5e3614;color:#fff4d9;font:800 20px 'Baloo 2',sans-serif"; document.body.appendChild(timer);
 const clear=()=>{list.forEach(o=>scene.remove(o.g));list=[];nextD=40;n=0;told=false;power=0;shield=false;boost=0};
 /* yalnızca düz ve boş yola koy */
-function free(d){ for(let z=d-6;z<=d+5;z+=1) for(let l=0;l<3;l++) for(const t of [s.t,s.t+2]){ const y=groundAt((l-1)*LW,z,t); if(y===null||Math.abs(y)>.05) return false }
+function free(d){ if(window.volkan&&curL>=3&&levels.some(q=>q.l>3&&d>=q.d0-10))return false; for(let z=d-6;z<=d+5;z+=1) for(let l=0;l<3;l++) for(const t of [s.t,s.t+2]){ const y=groundAt((l-1)*LW,z,t); if(y===null||Math.abs(y)>.05) return false }
   return ![spikes,rotors,gates].some(a=>a.some(o=>Math.abs(o.d-d)<9)) }
 function spawn(){ if(s.d<lastD-5)clear(); lastD=s.d;
   nextD=Math.max(nextD,s.d+30);
