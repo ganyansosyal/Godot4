@@ -63,7 +63,7 @@ function path(l){ const v=speedOf(l), d0=genD, n=Math.ceil(v*3.300/(LW*4))*4, r0
   hearts.push({x:0,d:d0+v*.7,y:1.300}); gates.push({d:d0+2.5,l}); safes.push({d:d0+1,l:1}); endLip(d0,3.300,1);
   genD=d1; land(d0,d1,true); secs.push({type:'dirt',d0,d1,l}) }
 let queue=[], full=true; // bölüm parça parça üretilir: her karede en çok bir parça
-function genPart(){ if(!queue.length){ const l=lvlGen++, f=l===1, L={l,d0:genD,d1:Infinity}; levels.push(L); queue=l>6&&window.buz?[()=>{buz(l);L.d1=genD}]:l>3&&window.volkan?[()=>{volkan(l);L.d1=genD}]:[()=>tiles(l,f),()=>chasm(l,f),...(f?[]:[()=>tiles(l),()=>chasm(l)]),()=>{path(l);L.d1=genD}] } queue.shift()() }
+function genPart(){ if(!queue.length){ const l=lvlGen++, f=l===1, L={l,d0:genD,d1:Infinity}; levels.push(L); queue=l>9&&window.yeni?[()=>{yeni(l);L.d1=genD}]:l>6&&window.buz?[()=>{buz(l);L.d1=genD}]:l>3&&window.volkan?[()=>{volkan(l);L.d1=genD}]:[()=>tiles(l,f),()=>chasm(l,f),...(f?[]:[()=>tiles(l),()=>chasm(l)]),()=>{path(l);L.d1=genD}] } queue.shift()() }
 let levels=[];
 function ensure(d){ while(genD<d+115) genPart(); if(queue.length||genD<d+220) genPart() }
 function cull(d){ for(const i of insts)i.drop(d); const k=(a)=>a.filter(o=>{if(o.d>d-4)return true;if(o.o)scene.remove(o.o);return false}); plats=k(plats);rotors=k(rotors);decos=k(decos);hearts=k(hearts);spikes=k(spikes);gates=k(gates);
@@ -130,9 +130,9 @@ $('hearts').innerHTML=heartSVG.repeat(3);
 function hud(){ $('coins').textContent=got; [...$('hearts').children].forEach((h,i)=>h.classList.toggle('off',i>=lives)); $('lvl').textContent='Bölüm '+curL }
 function toast(a,b){ const t=$('toast'); t.textContent=a; if(b){const q=document.createElement('small');q.textContent=b;t.append(q)} t.classList.remove('go'); void t.offsetWidth; t.classList.add('go') }
 function showBest(){ $('best').textContent=bestD?'Rekor: '+bestD+' m':'' }
-function reset(){ seed=(Date.now()%1e9)|0; wipe(); s=newS(); lives=3;got=0;inv=0;curL=1;celeb=0;spin=spinV=0;rs=null; ensure(0); hud() }
-function start(){ audio(); reset(); state='run'; s.v=speedOf(1); $('menu').hidden=$('over').hidden=true; $('hud').hidden=false; toast('Koş Mango!') }
-function over(){ state='over'; play('over'); const m=Math.round(s.d), rec=m>bestD; if(rec){bestD=m;store.set('mango.best',m)} $('ohead').textContent=rec?'Yeni rekor!':'Yine dene!'; $('om').textContent=m+' m';$('oc').textContent=got;$('ob').textContent=bestD+' m'; setTimeout(()=>{if(state==='over')$('over').hidden=false},650) }
+function reset(){ seed=(Date.now()%1e9)|0; wipe(); s=newS(); lives=3;got=0;inv=0;curL=1;celeb=0;spin=spinV=0;rs=null; const b=window.devam||1; lvlGen=curL=b; ensure(0); hud() }
+function start(){ audio(); reset(); state='run'; s.v=speedOf(curL); $('menu').hidden=$('over').hidden=true; $('hud').hidden=false; toast('Koş Mango!') }
+function over(){ state='over'; window.devam=Math.max(0,Math.min(7,Math.floor((curL-1)/3))-1)*3+1; play('over'); const m=Math.round(s.d), rec=m>bestD; if(rec){bestD=m;store.set('mango.best',m)} $('ohead').textContent=rec?'Yeni rekor!':'Yine dene!'; $('om').textContent=m+' m';$('oc').textContent=got;$('ob').textContent=bestD+' m'; setTimeout(()=>{if(state==='over')$('over').hidden=false},650) }
 function flash(){ $('flash').animate([{opacity:.85},{opacity:0}],{duration:420}); shake=calm?0:.35; try{navigator.vibrate&&navigator.vibrate(60)}catch{} }
 function hurt(){ lives--; flash(); hud(); inv=1.7; burst(s.x,s.y+1,-s.d,14,5,[0xffffff,0xff8a5a],.6); play('hit'); if(lives<=0){over();return} s.v=speedOf(curL)*.55 }
 function fell(){ lives--; flash(); hud(); play('fall'); if(lives<=0){over();return} const q=safes.filter(q=>q.d>s.d-.5).sort((a,b)=>a.d-b.d)[0]; rs={t:0,x:s.x,y:s.y,d:s.d,to:q}; state='bubble' }

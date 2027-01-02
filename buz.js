@@ -9,7 +9,7 @@ for(const n in BIMG){ const i=new Image(); i.onload=()=>{ const t=new T.Texture(
   const m=M[n]||(n==='fon'?null:fm(n)); if(m){m.map=t;m.needsUpdate=true} }; i.src=BIMG[n] }
 const snowI=new Inst(tileG,M.kar,170,false), iceI=new Inst(tileG,M.buz,130,false), wallI=new Inst(new T.BoxGeometry(1,1,1),M.duvar,260,false,false);
 const geo={}; const quad=(n,w,h,center)=>{ const key=w+'_'+h+(center?'c':''); if(!geo[key]){ geo[key]=new T.PlaneGeometry(w,h); if(!center)geo[key].translate(0,h/2,0) } return new T.Mesh(geo[key],fm(n)) };
-let start=Infinity, things=[], haz=[], ice=[];
+let limit=Infinity, start=Infinity, things=[], haz=[], ice=[];
 function put(o,x,y,d){ o.position.set(x,y,-d); o.userData.d=d; scene.add(o); things.push(o); return o }
 
 window.buz=function(l){
@@ -28,7 +28,7 @@ window.buz=function(l){
     else if(type==='sarkit'){ const free=lane; for(const k of [0,1,2]) if(k!==free) made.push({type,d:d+(k%2)*3,x:(k-1)*LW}) }
     else made.push({type,d,d0:d,x:(lane-1)*LW});
     d+=gap }
-  const end=(r0+rowsN)*LW;
+  const end=(r0+rowsN)*LW; if(l===9)limit=end;
   map.forEach((m,i)=>{ rows.set(r0+i,m); const z=(r0+i+.5)*LW, slick=Math.floor(i/8)%2===1; if(slick)ice.push(z);
     for(let k=0;k<3;k++) if(m.t[k]) (slick?iceI:snowI).add((k-1)*LW,-.31,z);
     if(m.t[0]) for(const q of [-1,1]) wallI.add(q*3.2,-2.6,z,{sx:.5,sy:4,sz:LW*.98});
@@ -76,7 +76,7 @@ const old={bg:scene.background,fog:scene.fog.color.clone(),hemi:hemi.color.clone
 let inside=false;
 const draw=R.render.bind(R);
 R.render=(sc,cam)=>{
-  const on=state!=='menu'&&s.d>=start-2&&!!TEX.fon;
+  const on=state!=='menu'&&s.d>=start-2&&s.d<limit-2&&!!TEX.fon;
   move();
   things=things.filter(o=>{ if(o.userData.d>s.d-9)return true; scene.remove(o); return false });
   haz=haz.filter(h=>h.d>s.d-9);
@@ -90,6 +90,6 @@ R.render=(sc,cam)=>{
   ice=ice.filter(z=>z>s.d-5);
   draw(sc,cam);
 };
-const wipe0=wipe; wipe=()=>{ things.forEach(o=>scene.remove(o)); things=[]; haz=[]; ice=[]; sled=0; start=Infinity; wipe0() };
+const wipe0=wipe; wipe=()=>{ things.forEach(o=>scene.remove(o)); things=[]; haz=[]; ice=[]; sled=0; start=Infinity; limit=Infinity; wipe0() };
 window.buzBilgi=()=>({start,engel:haz.length,liste:haz.map(h=>[h.type,h.d])});
 })();
