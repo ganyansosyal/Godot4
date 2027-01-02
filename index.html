@@ -106,7 +106,7 @@ h1{margin:0;color:#fff;font-size:clamp(54px,17vw,104px);line-height:.88;text-sha
 <script>
 /* Önce yükleme ekranı çizilir, sonra oyun yüklenir */
 requestAnimationFrame(()=>requestAnimationFrame(()=>{
-  const list=['three.js', 'modeller.js', 'harita.js', 'oyun.js', 'engeller.js', 'bolumler.js', 'kutlama.js', 'skor.js'];
+  const list=['three.js', 'modeller.js', 'harita.js', 'oyun.js', 'engeller.js', 'bolumler.js', 'kutlama.js', 'skor.js', 'rekor.js'];
   list.forEach((src,i)=>{ const s=document.createElement('script'); s.src=src; s.async=false;
     if(i===list.length-1) s.onload=()=>{ (()=>{const m=document.getElementById('msnd'),f=()=>m.textContent=mute?'Ses: Kapalı':'Ses: Açık';m.onclick=()=>{document.getElementById('snd').click();f()};f()})();
       camS.set(0,3.1,9.8); face=1;
