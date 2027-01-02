@@ -15,7 +15,7 @@ R.render=(sc,cam)=>{
   const now=performance.now(), dt=Math.max(0,Math.min(.05,(now-last)/1000)); last=now;
   const playing=state==='run'||state==='bubble';
   if(playing&&s.d>3&&lives>oldLives){t=DUR;turn=1.4}
-  if(playing&&celeb>oldCeleb)t=DUR;
+  if(playing&&celeb>oldCeleb&&celeb>1)t=DUR;
   oldLives=lives; oldCeleb=celeb;
   if(state==='menu'||state==='over')t=turn=0; else if(state!=='pause'){t-=dt;turn-=dt}
   rainbow.visible=false;

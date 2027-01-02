@@ -99,12 +99,19 @@ h1{margin:0;color:#fff;font-size:clamp(54px,17vw,104px);line-height:.88;text-sha
   <div><dt>Mesafe</dt><dd id="om"></dd></div><div><dt>Altın</dt><dd id="oc"></dd></div><div><dt>Rekor</dt><dd id="ob"></dd></div></dl>
   <button id="again" class="big">Tekrar oyna</button></div></section>
 
-<script src="three.js"></script>
-<script src="modeller.js"></script>
-<script src="harita.js"></script>
-<script src="oyun.js"></script>
-<script src="kutlama.js"></script>
-<script>(()=>{const m=document.getElementById('msnd'),f=()=>m.textContent=mute?'Ses: Kapalı':'Ses: Açık';m.onclick=()=>{document.getElementById('snd').click();f()};f()})()</script>
-
+<div id="yukle" style="position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:18px;background:#7fd6df;color:#fff;font:700 22px sans-serif;transition:opacity .35s">
+<i style="width:56px;height:56px;border-radius:50%;border:7px solid rgba(255,255,255,.4);border-top-color:#ff7a1a;animation:don 1s linear infinite"></i>Yükleniyor…
+<style>@keyframes don{to{transform:rotate(360deg)}}</style></div>
+<script>
+/* Önce yükleme ekranı çizilir, sonra oyun yüklenir */
+requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  const list=['three.js', 'modeller.js', 'harita.js', 'oyun.js', 'kutlama.js'];
+  list.forEach((src,i)=>{ const s=document.createElement('script'); s.src=src; s.async=false;
+    if(i===list.length-1) s.onload=()=>{ (()=>{const m=document.getElementById('msnd'),f=()=>m.textContent=mute?'Ses: Kapalı':'Ses: Açık';m.onclick=()=>{document.getElementById('snd').click();f()};f()})();
+      camS.set(0,3.1,9.8);
+      let n=0; const wait=()=>{ if(++n<6) return requestAnimationFrame(wait); const y=document.getElementById('yukle'); y.style.opacity=0; y.style.pointerEvents='none'; setTimeout(()=>y.remove(),400) }; requestAnimationFrame(wait) };
+    document.body.appendChild(s) });
+}));
+</script>
 </body>
 </html>
