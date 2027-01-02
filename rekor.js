@@ -1,16 +1,21 @@
-/* Bölüm sonu rekor ekranı + rekoru hemen kaydetme */
+/* Bölüm sonu kutlaması (oyun durmaz) + rekoru hemen kaydetme */
 (()=>{
 const css=document.createElement('style');
-css.textContent="#rek{position:fixed;inset:0;z-index:40;background:rgba(20,40,20,.6);display:flex;align-items:center;justify-content:center;font-family:'Baloo 2',sans-serif;color:#5a3208;text-align:center}#rek[hidden]{display:none}#rek>div{width:min(82vw,320px);background:#fff4e0;border-radius:30px;padding:18px 22px;box-shadow:0 10px 0 #c98a4b}#rek .y{font-size:52px;color:#ffc21a;text-shadow:0 4px 0 #c27a00;line-height:1}#rek h2{margin:4px 0;font-size:28px}#rek .r{margin:10px -34px;background:#ff5a4d;color:#fff;font-size:29px;font-weight:800;line-height:56px;border-radius:12px;box-shadow:0 6px 0 #b8322a}#rek .m{font-size:58px;font-weight:800;color:#ff7f17;line-height:1.1}#rek .a{margin:12px 0;background:#ffe6b3;border-radius:14px;padding:9px;font-weight:800;font-size:19px}#rek button{width:100%;border:0;background:#3f9b3f;color:#fff;border-radius:16px;padding:12px;font:800 23px 'Baloo 2',sans-serif;box-shadow:0 5px 0 #276b27}";
+css.textContent="#rek{position:fixed;left:0;right:0;top:21%;z-index:40;pointer-events:none;text-align:center;font-family:'Baloo 2',sans-serif;font-weight:800;color:#fff;text-shadow:0 4px 0 #8a4a12,0 0 14px rgba(0,0,0,.35)}#rek .y{font-size:28px;color:#ffd22e;line-height:1}#rek h2{margin:0;font-size:21px}#rek .r{display:inline-block;margin-top:4px;padding:0 12px;font-size:15px;line-height:28px;background:#ff5a4d;border-radius:14px;box-shadow:0 3px 0 #b8322a;text-shadow:none}#rek i{position:absolute;left:50%;top:30px;width:7px;height:9px;border-radius:3px}";
 document.head.appendChild(css);
-const e=document.createElement('div'); e.id='rek'; e.hidden=true; document.body.appendChild(e);
-let first=bestD, lvl=1, wait=0;
+let first=bestD, lvl=1, box=null;
 const save=()=>{const m=Math.round(s.d); if(state!=='menu'&&m>bestD){bestD=m;store.set('mango.best',m)}};
-function show(done){ wait=0; if(state!=='run')return; save(); state='paused'; const m=Math.round(s.d), yeni=m>first;
-  e.innerHTML='<div><div class="y">'+'★ '.repeat(lives)+'</div><h2>Bölüm '+done+' tamam!</h2>'+(yeni?'<div class="r">🏆 YENİ REKOR!</div>':'')+'<div class="m">'+m+' m</div><div>'+(yeni?'Önceki rekor: '+first:'Rekor: '+bestD)+' m</div><div class="a">🪙 Altın: '+got+'</div><button>Sonraki bölüm ▶</button></div>';
-  e.hidden=false; e.querySelector('button').onclick=()=>{e.hidden=true; state='run'} }
-const r=reset; reset=()=>{r(); clearTimeout(wait); wait=0; lvl=1; first=bestD; e.hidden=true};
-const o=over; over=()=>{o(); if(Math.round(s.d)>first)$('ohead').textContent='Yeni rekor!'};
+const clear=()=>{if(box)box.remove(); box=null};
+function show(done){ clear(); save(); const yeni=Math.round(s.d)>first, e=box=document.createElement('div'); e.id='rek';
+  e.innerHTML='<div class="t"><div class="y">'+'★ '.repeat(lives)+'</div><h2>Bölüm '+done+' tamam!</h2>'+(yeni?'<div class="r">🏆 YENİ REKOR!</div>':'')+'</div>';
+  document.body.appendChild(e); $('toast').classList.remove('go');
+  e.firstChild.animate([{transform:'scale(.2)',opacity:0},{transform:'scale(1.08)',opacity:1,offset:.14},{transform:'scale(1)',opacity:1,offset:.24},{transform:'scale(1)',opacity:1,offset:.82},{transform:'translateY(-60px) scale(.9)',opacity:0}],{duration:2400,fill:'forwards'});
+  const C=['#ffd22e','#ff5a4d','#3d8bff','#4cd964','#9b5cff','#ff8ad0'];
+  for(let i=0;i<36;i++){const p=document.createElement('i'), a=Math.random()*6.283, r=40+Math.random()*90, x=Math.cos(a)*r, y=Math.sin(a)*r; p.style.background=C[i%6]; e.appendChild(p);
+    p.animate([{transform:'translate(0,0) scale(.3)',opacity:1},{transform:`translate(${x}px,${y}px) rotate(${r*2}deg) scale(1.2)`,opacity:1,offset:.45},{transform:`translate(${x*1.15}px,${y+70}px) rotate(${r*5}deg) scale(.6)`,opacity:0}],{duration:1500+Math.random()*700,easing:'cubic-bezier(.15,.7,.5,1)',fill:'forwards'})}
+  setTimeout(()=>{if(box===e)clear()},2500) }
+const r=reset; reset=()=>{r(); clear(); lvl=1; first=bestD};
+const o=over; over=()=>{clear(); o(); if(Math.round(s.d)>first)$('ohead').textContent='Yeni rekor!'};
 document.addEventListener('visibilitychange',save);
-(function f(){ if(state==='run'&&curL>lvl){const done=lvl; lvl=curL; wait=setTimeout(()=>show(done),1200)} requestAnimationFrame(f) })();
+(function f(){ if(state==='run'&&curL>lvl){const done=lvl; lvl=curL; show(done)} requestAnimationFrame(f) })();
 })();
