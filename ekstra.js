@@ -1,29 +1,14 @@
 /* Roket, kaykay (çift dokun), süper ayakkabı, 2x altın, görevler (kalıcı puan çarpanı) */
 (()=>{
 const T=THREE;
-const ikon=t=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#fff4d9';g.beginPath();g.arc(64,64,60,0,7);g.fill();g.fillStyle='#8a5428';g.font='bold 66px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,64,68);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));s.scale.set(1.2,1.2,1);return s};
-const IKON={jet:'🚀',ayak:'👟',iki:'2x',kay:'🛹'};
-const L=c=>new T.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.25}),B=c=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:.85,depthWrite:false});
-const ek=(g,geo,m,x=0,y=0,z=0,sx=1,sy=1,sz=1)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);g.add(o);return o};
-const sil=new T.CylinderGeometry(1,1,1,20),top_=new T.SphereGeometry(1,16,12),koni=new T.ConeGeometry(1,1,12);
-/* havada süzülen sörf tahtası: sivri uçlar, şerit, alttan ışık */
-function tahtaYap(){const g=new T.Group();
-  ek(g,sil,L(0x16c5d9),0,0,0,.55,.14,1.35);ek(g,sil,L(0xffd12a),0,.08,0,.4,.04,1.1);ek(g,sil,L(0xff3d81),0,.11,0,.12,.03,1.05);
-  for(const z of [-1.3,1.3]){const u=ek(g,top_,L(0xff3d81),0,.09,z,.32,.08,.28);u.rotation.x=z<0?.35:-.35}
-  for(const z of [-.75,.75]){ek(g,sil,L(0x3a4060),0,-.13,z,.3,.14,.3);ek(g,sil,B(0x7ff6ff),0,-.23,z,.24,.05,.24)}
-  ek(g,sil,B(0x39e6ff),0,-.3,0,.7,.02,1.5).material.opacity=.3;return g}
-/* sırt roketi: iki tüp ve alev */
-function roketYap(){const g=new T.Group();g.userData.alev=[];
-  for(const x of [-.3,.3]){ek(g,sil,L(0x35c24a),x,0,0,.22,.85,.22);ek(g,top_,L(0xffd12a),x,.43,0,.22,.25,.22);ek(g,sil,L(0x444a66),x,-.5,0,.15,.18,.15);
-    for(const [c,w,h] of [[0xff6a00,.2,.9],[0xffe65a,.11,.55]]){const f=ek(g,koni,B(c),x,-.6-h/2,0,w,h,w);f.rotation.x=Math.PI;f.userData={h,y:-.6};g.userData.alev.push(f)}}
-  ek(g,new T.BoxGeometry(.5,.12,.14),L(0x8a5428),0,.1,0);return g}
-const jetG=roketYap(),tahta=tahtaYap();jetG.visible=tahta.visible=false;scene.add(jetG,tahta);
-/* süper ayakkabı: ayaklara takılır (mevcut ayakkabının üstüne) */
-const spor=rig.legs.map((leg,i)=>{const g=new T.Group(),yan=i?1:-1;
-  ek(g,top_,L(0xf0262b),0,.02,.04,.24,.19,.33);ek(g,sil,L(0xffffff),0,-.11,.04,.25,.1,.34);ek(g,sil,B(0x7ff6ff),0,-.18,.04,.23,.04,.32);
-  ek(g,sil,L(0xffd12a),0,.14,-.04,.15,.07,.15);
-  for(let k=0;k<3;k++){const w=ek(g,top_,L(k?0xffffff:0xffd12a),yan*(.27+k*.03),.1+k*.08,-.08-k*.07,.04,.05,.2-k*.03);w.rotation.x=.5}
-  g.scale.setScalar(1.15);g.visible=false;leg.children[1].add(g);return g});
+const TX={};
+const tx=n=>{if(TX[n])return TX[n];const x=TX[n]=new T.Texture(),i=new Image();x.encoding=T.sRGBEncoding;i.onload=()=>{x.image=i;x.needsUpdate=true};i.src=EIMG[n].u;return x};
+const resim=(n,h,ust)=>{const o=new T.Sprite(new T.SpriteMaterial({map:tx(n),alphaTest:.3,depthTest:!ust}));o.scale.set(h*EIMG[n].o,h,1);if(ust)o.renderOrder=5;return o};
+const duz=(n,h)=>new T.Mesh(new T.PlaneGeometry(h*EIMG[n].o,h),new T.MeshBasicMaterial({map:tx(n),alphaTest:.3,transparent:true,side:T.DoubleSide,fog:false}));
+const jetG=new T.Group(),sirt=duz('roket',1.25),alev=duz('alev',1.3);alev.position.y=-1.05;jetG.add(sirt,alev);
+const tahta=duz('kaykay',2.1);tahta.rotation.order='ZXY';jetG.visible=tahta.visible=false;scene.add(jetG,tahta);
+/* süper ayakkabı resimleri ayaklara takılır */
+const spor=rig.legs.map((leg,i)=>{const g=resim(i?'sol':'sag',.62,true);g.visible=false;leg.children[1].add(g);return g});
 /* görevler: sırayla döner, her tamamlanışta çarpan +1 */
 const GOREV=[['takla','takla at',30],['zipla','kez zıpla',50],['altin','altın topla',300],['roket','roket al',3],['kay','kaykay kullan',3]];
 let carpan=store.get('mango.carpan')||1, sira=store.get('mango.sira'), ilerleme=store.get('mango.ilerleme');
@@ -54,7 +39,7 @@ R.render=(sc,cam)=>{
   if(state==='run'){
     nextD=Math.max(nextD,s.d+40);
     while(nextD<s.d+60){const x=(Math.floor(Math.random()*3)-1)*LW;
-      if(groundAt(x,nextD,s.t)!==null){const tip=['kay','ayak','jet','iki'][n++%4],o=tip==='jet'?roketYap():tip==='kay'?tahtaYap():ikon(IKON[tip]);if(tip==='kay')o.scale.setScalar(.65);o.position.set(x,1.1,-nextD);scene.add(o);list.push({tip,x,d:nextD,o});nextD+=90+Math.random()*40}else nextD+=3}
+      if(groundAt(x,nextD,s.t)!==null){const tip=['kay','ayak','jet','iki'][n++%4],o=resim('i_'+tip,1.25);o.position.set(x,1.1,-nextD);scene.add(o);list.push({tip,x,d:nextD,o});nextD+=90+Math.random()*40}else nextD+=3}
     list=list.filter(q=>{if(Math.abs(q.d-s.d)<1&&Math.abs(q.x-s.x)<1.1&&s.y<2.4){al(q.tip);scene.remove(q.o);return false}if(q.d<s.d-6){scene.remove(q.o);return false}return true});
     for(const k in sure)if(k!=='jet')sure[k]=Math.max(0,sure[k]-dt);
     if(sure.jet>0){sure.jet-=dt;
@@ -71,13 +56,13 @@ R.render=(sc,cam)=>{
     puan+=s.v*dt*carpan}
   const oyunda=state==='run'||state==='pause';
   const ucus=oyunda&&sure.jet>0,kayar=oyunda&&sure.kay>0&&!ucus,tepe=window.volkanBilgi?volkanBilgi().h:0,z=performance.now()/1000;
-  for(const q of list)if(q.tip==='jet'||q.tip==='kay')q.o.rotation.y=z*2.5;
+  for(const q of list)q.o.position.y=1.1+Math.sin(z*4+q.d)*.15;
   const r0=hero.rotation.clone(),p0=hero.position.y;
   if(kayar&&s.slide<=0){hero.position.y+=.3+Math.sin(z*7)*.07;hero.rotation.y+=1.15;hero.rotation.z+=Math.sin(z*3)*.12}
   if(ucus)hero.rotation.x-=.45;
-  jetG.visible=ucus;jetG.position.set(hero.position.x,hero.position.y+tepe-.05,hero.position.z+.75);jetG.rotation.x=-.4;
-  for(const f of jetG.userData.alev){const k=1+Math.sin(z*40+f.position.x*9)*.25;f.scale.y=f.userData.h*k;f.position.y=f.userData.y-f.userData.h*k/2}
-  tahta.visible=kayar;tahta.position.set(hero.position.x,hero.position.y+tepe-1.05,hero.position.z);tahta.rotation.z=Math.sin(z*3)*.15;
+  jetG.visible=ucus;jetG.position.set(hero.position.x,hero.position.y+tepe,hero.position.z+.8);
+  alev.scale.y=1+Math.sin(z*40)*.15;alev.position.y=-.55-.5*alev.scale.y;
+  tahta.visible=kayar;tahta.position.set(hero.position.x,hero.position.y+tepe-.98,hero.position.z);tahta.rotation.set(-1.15,0,Math.sin(z*3)*.12);
   if(state==='run'&&(ucus||kayar)&&Math.random()<.6)burst(s.x,s.y+(ucus?0:.2),-s.d+1.3,2,ucus?1.5:2.5,ucus?[0xffffff,0xbbbbbb,0xffa030]:[0x7ff6ff,0xffffff],.45);
   const ayakta=state!=='menu'&&sure.ayak>0;for(const g of spor)g.visible=ayakta;
   if(state==='run'&&ayakta&&Math.random()<.5)burst(s.x,s.y+.1,-s.d+.3,2,2,[0xff4a4a,0xffe65a,0x7ff6ff],.4);
