@@ -10,13 +10,15 @@ window.bolumAyar=()=>curL<4?null:BOLUMLER[3+(curL-4)%2];
 const T=THREE,M=c=>new T.MeshLambertMaterial({color:c});
 const stone=M(0x9a9c84),dark=M(0x6f735f),moss=M(0x4fa83a),wood=M(0x9a6232);
 const put=(g,geo,m,x,y,z=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};
-function temple(){ const g=new T.Group(), W=LW*1.5+1.5;
+let proto;
+function temple(){ const a=(proto||(proto=make())).clone(); scene.add(a); return a }
+function make(){ const g=new T.Group(), W=LW*1.5+1.5;
   [-W,W].forEach(x=>{ for(let i=0;i<5;i++) put(g,new T.BoxGeometry(1.15-(i%2)*.15,1.1,1.1),i%2?dark:stone,x,.55+i*1.1); put(g,new T.SphereGeometry(.7,10,8),moss,x,5.6).scale.y=.4;
     /* tiki totem */
     const t=x*1.35; put(g,new T.CylinderGeometry(.45,.55,2.4,8),wood,t,1.2,1.5); [-.17,.17].forEach(e=>put(g,new T.SphereGeometry(.11,8,6),stone,t+e,1.75,1.98)); put(g,new T.BoxGeometry(.5,.14,.1),dark,t,1.25,2) });
   put(g,new T.BoxGeometry(W*2+1.6,.9,1.2),stone,0,6); put(g,new T.BoxGeometry(W*2+2,.25,1.35),dark,0,6.55);
   for(let i=0;i<12;i++){ const x=-W+i*W*2/11; put(g,new T.CylinderGeometry(.04,.04,.5+(i%3)*.35,5),moss,x,5.4-(i%3)*.17,.5) }
-  scene.add(g); return g }
+  return g }
 let arches=[],next=0,old=1;
 const lights=scene.children.filter(o=>o.isLight).map(l=>[l,l.intensity]);
 const draw=R.render.bind(R);

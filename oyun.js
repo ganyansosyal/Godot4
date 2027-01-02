@@ -1,12 +1,12 @@
 function input(a){ if(state==='menu'||state==='over')return; if(state!=='run')return; const was=s.lane,k=act(s,a); if(k===1){play('jump');puffs(s.x,s.y,-s.d,5,1.6);sqV=5} else if(k===2){play('dbl');spinV=1;burst(s.x,s.y+.5,-s.d,7,2.500,0xbff3ff,.45)} else if(s.lane!==was)play('lane') }
 
-const DT=1/120; let acc=0, farD=0;
+const DT=1/120; let farD=0;
 function tick(dt){
   const e=step(s,dt); const vt=speedOf(curL); if(s.v<vt)s.v=Math.min(vt,s.v+dt*9);
   if(e==='land'){ sqV=-7; puffs(s.x,s.y,-s.d,7); play('land'); const p=plats.find(p=>Math.abs(s.d-p.d)<p.hl+.4); platNow=p||null; if(p){p.dip=1;p.tx=(s.d-p.d)/p.hl;p.tz=(s.x-platX(p,s.t))/p.hw} } else if(e==='jump'){play('jump');sqV=5}
   if(platNow&&s.on) s.x+=platX(platNow,s.t)-platX(platNow,s.t-dt); if(!s.on)platNow=null;
   inv-=dt; if(inv<=0&&celeb<=0&&hitAt(s)){hurt();if(state!=='run')return}
-  for(const c of coins) if(!c.got&&Math.abs(c.d-s.d)<.85&&Math.abs(c.x-s.x)<1&&Math.abs(c.y-s.y-.75)<1.15){ c.got=1;got++;combo=comboT>0?combo+1:0;comboT=.6;play('coin');burst(c.x,c.y,-c.d-.3,7,3,[0xffe65a,0xffc02a,0xffffff],.55);aura.material.opacity=Math.min(.8,aura.material.opacity+.4);$('coins').textContent=got }
+  for(const c of coins) if(!c.got&&Math.abs(c.d-s.d)<.85&&Math.abs(c.x-s.x)<1&&Math.abs(c.y-s.y-.75)<1.15){ c.got=1;got++;combo=comboT>0?combo+1:0;comboT=.6;play('coin');burst(c.x,c.y,-c.d-.3,4,3,[0xffe65a,0xffc02a,0xffffff],.55);aura.material.opacity=Math.min(.8,aura.material.opacity+.4);$('coins').textContent=got }
   for(const h of hearts) if(!h.got&&Math.abs(h.d-s.d)<1&&lives<3&&Math.abs(h.x-s.x)<3){h.got=1;lives++;hud();play('heart');burst(h.x,h.y,-h.d,16,4,[0xff6a8a,0xffffff],.6);if(h.o)h.o.visible=false}
   for(const g of gates) if(!g.done&&s.d>g.d){ g.done=1;celeb=2;rbT=0;spinV=1;play('win');toast('Bölüm '+g.l+' tamam!','Hız artıyor');curL=g.l+1;hud(); for(let i=0;i<60;i++){const a=i/60*TAU;spark(s.x+Math.cos(a)*2.2,1.800+Math.sin(a)*2.2,-s.d-2.500,Math.cos(a)*2.5,Math.sin(a)*2.5+1,-s.v*.8,1.1+Math.random()*.6,.55+Math.random()*.5,[0xfff2a0,0xffffff,0xffd24a][i%3],-2)} }
   if(s.y<-5)fell();
@@ -32,16 +32,16 @@ function pose(dt,time){ const run=state==='run'||state==='bubble', air=!s.on&&st
   hero.position.set(s.x,s.y+bodyY*HS-.03,-s.d); body.rotation.z+=tilt*(1-2*face); hero.visible=!(inv>0&&state==='run'&&Math.floor(time*14)%2===0&&inv<1.7);
   if(s.slide>0&&s.on){hero.scale.set(HS*1.1,HS*.5,HS*1.1); hero.rotation.x=.35} else {hero.scale.setScalar(HS); hero.rotation.x=0} blob.position.set(s.x,(s.on?s.y:0)+.04,-s.d); blob.visible=groundAt(s.x,s.d,s.t)!==null; bubble.visible=state==='bubble'; bubble.position.copy(hero.position); aura.position.copy(hero.position);aura.material.opacity*=Math.exp(-dt*5) }
 
-const VV=V(1,1,1),mm=new T.Matrix4(),qq=new T.Quaternion(),ee=new T.Euler();
+const PP=V(0,0,0),VV=V(1,1,1),mm=new T.Matrix4(),qq=new T.Quaternion(),ee=new T.Euler();
 function visuals(dt,time){
-  uT.value=time; let n=0; for(const c of coins){ if(c.got||c.d<s.d-9||c.d>s.d+85||n>=90)continue; ee.set(0,time*3.2+c.d*.25,0); mm.compose(V(c.x,c.y+Math.sin(time*3+c.d)*.06,-c.d),qq.setFromEuler(ee),VV.setScalar(clamp((c.d-s.d+2.2)/1.4,0,1))); coinI.setMatrixAt(n++,mm); if(c.d<s.d+26&&Math.random()<dt*.5)spark(c.x+R1()*.4,c.y+R1()*.4,-c.d+.3,0,.3,0,.5,.35,0xfff6b0,0) } coinI.count=n; coinI.instanceMatrix.needsUpdate=true;
+  uT.value=time; let n=0; for(const c of coins){ if(c.got||c.d<s.d-9||c.d>s.d+85||n>=90)continue; ee.set(0,time*3.2+c.d*.25,0); mm.compose(PP.set(c.x,c.y+Math.sin(time*3+c.d)*.06,-c.d),qq.setFromEuler(ee),VV.setScalar(clamp((c.d-s.d+2.2)/1.4,0,1))); coinI.setMatrixAt(n++,mm); if(c.d<s.d+26&&Math.random()<dt*.5)spark(c.x+R1()*.4,c.y+R1()*.4,-c.d+.3,0,.3,0,.5,.35,0xfff6b0,0) } coinI.count=n; coinI.instanceMatrix.needsUpdate=true;
   for(const r of rotors){ if(!r.o)mkRotor(r); for(const a of r.arms)a.o.rotation.y=(a.a+a.w*s.t) }
   for(const p of [...plats,...decos]){ p.dip=Math.max(0,p.dip-dt*1.6); const k=Math.sin((1-p.dip)*Math.PI*3)*p.dip; p.o.position.set(platX(p,s.t),-Math.abs(k)*.0-(p.dip>0?Math.sin(p.dip*Math.PI)*.16:0)+(p===platNow?0:Math.sin(time*1.8+p.d)*.05-.05),-p.d); p.o.rotation.set((p.tx||0)*-k*.09,0,(p.tz||0)*-k*.12);
     if(!p.deco&&s.d>p.d+p.hl+.5){p.out=(p.out||0)+dt;p.o.position.y-=p.out*p.out*3.5;p.o.rotation.x-=p.out*.5;p.o.rotation.z+=p.out*.3} }
   for(const h of hearts){ if(!h.o){h.o=mesh(heartG,heartM);scene.add(h.o)} h.o.visible=!h.got&&lives<3; h.o.position.set(h.x,h.y+Math.sin(time*3)*.1,-h.d);h.o.rotation.y=time*2.2 }
   for(let i=0;i<PN;i++){const p=parts[i]; if(p.l>0){p.l-=dt;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const k=clamp(p.l/p.L,0,1);pP[i*3]=p.x;pP[i*3+1]=p.y;pP[i*3+2]=p.z;pC[i*3]=p.c.r*k;pC[i*3+1]=p.c.g*k;pC[i*3+2]=p.c.b*k;pS[i]=p.s*(.4+.6*Math.sin(k*Math.PI))}else pS[i]=0}
   for(const k in pG.attributes)pG.attributes[k].needsUpdate=true;
-  for(let i=0;i<DN;i++){const p=dust[i];let z=0;if(p.l>0){p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vx*=.95;p.vz*=.95;z=p.s*Math.sin(clamp(p.l/p.L,0,1)*Math.PI*.9+.1)}mm.compose(V(p.x||0,p.y||0,p.z||0),qq.identity(),V(z,z,z));dustM.setMatrixAt(i,mm)}dustM.instanceMatrix.needsUpdate=true;
+  for(let i=0;i<DN;i++){const p=dust[i];let z=0;if(p.l>0){p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vx*=.95;p.vz*=.95;z=p.s*Math.sin(clamp(p.l/p.L,0,1)*Math.PI*.9+.1)}mm.compose(PP.set(p.x||0,p.y||0,p.z||0),qq.identity(),VV.setScalar(z));dustM.setMatrixAt(i,mm)}dustM.instanceMatrix.needsUpdate=true;
   rbT+=dt; rainbow.visible=rbT<1.6; if(rainbow.visible){rainbow.position.set(s.x*.5,2.100,-s.d-2.200);const k=1-Math.exp(-rbT*6);rainbow.scale.setScalar(k*1.1);rainbow.rotation.set(-.35,.2,rbT*3.400);rainbow.material.opacity=clamp(1.5-rbT,0,1)*.9}
   cloud.mesh.position.y=Math.sin(time*.5)*.12; back.position.set(cam.position.x*.9,3,cam.position.z); back.rotation.y=2.2+s.d*.00035; abyss.position.z=-s.d; rays.position.set(cam.position.x*.6,0,cam.position.z);rays.children.forEach((r,i)=>r.material.opacity=r.userData.o*(.75+.25*Math.sin(time*.6+i*2)));
   sun.position.set(-11,17,-s.d+6);sun.target.position.set(0,0,-s.d-5.500);
@@ -60,9 +60,9 @@ function quality(dt){ if(dt>.2||document.hidden)return; fc++;ft+=dt; if(fc<80)re
 let last=performance.now(), clock=0;
 function frame(now){ requestAnimationFrame(frame); let dt=Math.min(.05,(now-last)/1000); quality((now-last)/1000); last=now; if(state==='pause')return; advance(dt) }
 function advance(dt,draw=true){ clock+=dt; comboT-=dt;
-  if(state==='run'){ acc+=dt; while(acc>=DT&&state==='run'){acc-=DT; if(auto)autoPlay(); tick(DT)} } else if(state==='bubble')bubbleTick(dt); else { acc=0; if(state==='menu')s.t+=dt; }
+  if(state==='run'){ const n=Math.ceil(dt/DT-.05), h=dt/n; for(let i=0;i<n&&state==='run';i++){ if(auto)autoPlay(); tick(h)} } else if(state==='bubble')bubbleTick(dt); else { if(state==='menu')s.t+=dt; }
   if(state==='over'&&s.y>-6&&!s.on){s.v=0;step(s,dt)}
-  ensure(s.d); if(s.d>cullAt+7||s.d<cullAt-20){cullAt=viewD=s.d;cull(s.d-13);for(const i of insts)i.dirty=true} for(const i of insts)i.sync();
+  ensure(s.d); if(s.d>cullAt+7||s.d<cullAt-20){cullAt=viewD=s.d;cull(s.d-13);for(const i of insts)i.dirty=true} let left=full||state==='menu'?99:4; full=false; for(const i of insts) if(left&&i.dirty){i.sync();left--}
   pose(dt,clock);camera(dt);visuals(dt,clock);music();
   const L=levels.find(q=>s.d<q.d1); if(L)$('bar').style.width=clamp((s.d-L.d0)/(L.d1-L.d0)*100,0,100)+'%';
   if(draw)R.render(scene,cam) }
@@ -86,5 +86,5 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 
 reset(); showBest(); if(location.hash==='#oto')auto=true;
 camS.set(0,2.300,6.700);camL.set(0,.9,0);
-window.mango={advance,input,start,pause,info:()=>({state,d:s.d,y:s.y,x:s.x,lives,got,curL,calls:R.info.render.calls,tris:R.info.render.triangles,n:insts.map(i=>i.it.length+'/'+i.cap).join(' ')}),auto:v=>auto=v,god:v=>inv=v,warp(d){while(genD<d+115)genLevel();s.d=d;curL=(levels.find(q=>d<q.d1)||{l:1}).l;s.v=speedOf(curL)},secs:()=>secs,step:(n)=>{for(let i=0;i<n&&state==='run';i++){autoPlay();tick(DT);if(i%60===0){ensure(s.d);if(s.d>cullAt+10){cullAt=s.d;cull(s.d-13)}}if(state==='bubble')while(state==='bubble')bubbleTick(DT)}}};
+window.mango={advance,input,start,pause,info:()=>({state,d:s.d,y:s.y,x:s.x,lives,got,curL,calls:R.info.render.calls,tris:R.info.render.triangles,n:insts.map(i=>i.it.length+'/'+i.cap).join(' ')}),auto:v=>auto=v,god:v=>inv=v,warp(d){while(genD<d+115)genPart();s.d=d;curL=(levels.find(q=>d<q.d1)||{l:1}).l;s.v=speedOf(curL)},secs:()=>secs,step:(n)=>{for(let i=0;i<n&&state==='run';i++){autoPlay();tick(DT);if(i%60===0){ensure(s.d);if(s.d>cullAt+10){cullAt=s.d;cull(s.d-13)}}if(state==='bubble')while(state==='bubble')bubbleTick(DT)}}};
 requestAnimationFrame(frame);

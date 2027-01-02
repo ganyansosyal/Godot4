@@ -225,11 +225,11 @@ const cyan=new T.MeshBasicMaterial({color:0x8cf4ff}), hexM=new T.MeshStandardMat
 const flameM=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{uT},vertexShader:'varying vec2 u;uniform float uT;void main(){u=uv;vec3 p=position;p.xz*=1.+.09*sin(uT*31.+p.y*7.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',fragmentShader:'varying vec2 u;uniform float uT;void main(){float a=pow(u.y,1.4)*(.8+.2*sin(uT*40.+u.y*20.));gl_FragColor=vec4(mix(vec3(.1,.55,1.),vec3(.65,1.,1.),u.y),a*.85);}'});
 const platCache={};
 function mkPlat(p){ const key=p.hw.toFixed(1)+'_'+p.hl.toFixed(1); const G=platCache[key]||(platCache[key]=(()=>{const w=p.hw,l=p.hl,c=.62;const top=new T.ShapeGeometry(octo(w-.34,l-.34,c*.85));top.rotateX(-Math.PI/2);const a=top.attributes.position,u=top.attributes.uv;for(let i=0;i<a.count;i++)u.setXY(i,a.getX(i)/4.600+.5,a.getZ(i)/4.600+.5);
-      return {up:ext(w-.06,l-.06,c,.2),strip:ext(w-.07,l-.07,c,.12,0),low:ext(w-.08,l-.08,c,.14),top}})());
+      return {bump:new T.BoxGeometry(1.1,.3,.16),c1:cyl(.75,.55,.24),c2:cyl(.46,.34,.18),flame:(()=>{const g=new T.ConeGeometry(.36,1.5,16,4,true);g.attributes.uv.array.forEach((v,i,a)=>{if(i%2)a[i]=1-v});return g})(),up:ext(w-.06,l-.06,c,.2),strip:ext(w-.07,l-.07,c,.12,0),low:ext(w-.08,l-.08,c,.14),top}})());
   const g=new T.Group(); g.add(mesh(G.up,steel,0,-.27),mesh(G.strip,cyan,0,-.42,0,false),mesh(G.low,steel,0,-.62)); const t=mesh(G.top,hexM,0,.005,0,false);g.add(t);
-  for(const z of [-1,1]){const b=mesh(new T.BoxGeometry(1.1,.3,.16),steelD,0,-.15,z*(p.hl-.03));g.add(b)}
-  g.add(mesh(cyl(.75,.55,.24),steelD,0,-.78),mesh(cyl(.46,.34,.18),steel,0,-.98));
-  const f=new T.Mesh(new T.ConeGeometry(.36,1.5,16,4,true),flameM);f.rotation.x=Math.PI;f.position.y=-1.800;f.geometry.attributes.uv.array.forEach((v,i,a)=>{if(i%2)a[i]=1-v});g.add(f);
+  for(const z of [-1,1]){const b=mesh(G.bump,steelD,0,-.15,z*(p.hl-.03));g.add(b)}
+  g.add(mesh(G.c1,steelD,0,-.78),mesh(G.c2,steel,0,-.98));
+  const f=new T.Mesh(G.flame,flameM);f.rotation.x=Math.PI;f.position.y=-1.800;g.add(f);
   const gl=new T.Sprite(new T.SpriteMaterial({map:glowT,color:0x5fe6ff,transparent:true,opacity:.55,blending:T.AdditiveBlending,depthWrite:false}));gl.scale.setScalar(2.4);gl.position.y=-1.3;g.add(gl);
   g.rotation.order='YXZ'; scene.add(g); p.o=g; p.dip=0;p.tx=0;p.tz=0 }
 

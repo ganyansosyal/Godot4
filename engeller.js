@@ -9,7 +9,9 @@ const leaf=M(0x3fae3a), iron=M(0x4b5266), red=M(0xf0342b), blue=M(0x2478e8), sil
 function magnet(){ const g=new T.Group();
   [[red,Math.PI,-1],[blue,Math.PI*1.5,1]].forEach(([m,a,k])=>{ put(g,new T.TorusGeometry(.36,.14,12,20,Math.PI/2),m,0,0).rotation.z=a; put(g,new T.BoxGeometry(.28,.34,.28),m,k*.36,.17); put(g,new T.BoxGeometry(.3,.18,.3),silver,k*.36,.43) });
   return g }
-function build(type,lanes){ const g=new T.Group();
+const protos={};
+function build(type,lanes){ const key=type+lanes.join(); const g=(protos[key]||(protos[key]=make(type,lanes))).clone(); scene.add(g); return g }
+function make(type,lanes){ const g=new T.Group();
   if(type==='bar'){ const w=LW*3+.4;
     [1.42,1.98].forEach(y=>put(g,new T.BoxGeometry(w,.44,.26),stripe,0,y));
     [-w/2,0,w/2].forEach(x=>{ if(x) { put(g,new T.CylinderGeometry(.19,.22,2.6,10),wood,x,1.3); put(g,new T.SphereGeometry(.23,12,8),cut,x,2.62) } });
@@ -21,7 +23,7 @@ function build(type,lanes){ const g=new T.Group();
   else for(const l of lanes){ const x=(l-1)*LW;
     if(type==='log'){ put(g,new T.BoxGeometry(LW*.9,.22,.8),iron,x,.11); [-1,0,1].forEach(k=>{ put(g,new T.ConeGeometry(.24,.7,14),red,x+k*LW*.28,.56); put(g,new T.CylinderGeometry(.27,.27,.08,14),silver,x+k*LW*.28,.25) }) }
     else [[0,.62,0,.85],[-.6,.32,.25,.45],[.62,.28,.2,.38]].forEach(([dx,y,z,r])=>{ put(g,new T.DodecahedronGeometry(r),stone,x+dx,y,z); put(g,new T.SphereGeometry(r*.65,10,8),moss,x+dx,y+r*.7,z).scale.y=.35 }) }
-  scene.add(g); return g }
+  return g }
 let list=[], nextD=40, n=0, told=false, lastD=0, power=0, last=performance.now();
 const held=magnet(); held.scale.setScalar(.6); held.visible=false; scene.add(held);
 let shield=false, boost=0;

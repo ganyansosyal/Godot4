@@ -62,12 +62,13 @@ function path(l){ const v=speedOf(l), d0=genD, n=Math.ceil(v*3.300/(LW*4))*4, r0
   let k=1; for(let d=d0+v*.9;d<d1-4;d+=1.600){ coin(k,d); if(rnd()<.16)k=clamp(k+pick([-1,1]),0,2) }
   hearts.push({x:0,d:d0+v*.7,y:1.300}); gates.push({d:d0+2.5,l}); safes.push({d:d0+1,l:1}); endLip(d0,3.300,1);
   genD=d1; land(d0,d1,true); secs.push({type:'dirt',d0,d1,l}) }
-function genLevel(){ const l=lvlGen++, d0=genD, f=l===1; tiles(l,f); chasm(l,f); if(!f){tiles(l);chasm(l)} path(l); levels.push({l,d0,d1:genD}) }
+let queue=[], full=true; // bölüm parça parça üretilir: her karede en çok bir parça
+function genPart(){ if(!queue.length){ const l=lvlGen++, f=l===1, L={l,d0:genD,d1:Infinity}; levels.push(L); queue=[()=>tiles(l,f),()=>chasm(l,f),...(f?[]:[()=>tiles(l),()=>chasm(l)]),()=>{path(l);L.d1=genD}] } queue.shift()() }
 let levels=[];
-function ensure(d){ while(genD<d+115) genLevel() }
+function ensure(d){ while(genD<d+115) genPart(); if(queue.length||genD<d+220) genPart() }
 function cull(d){ for(const i of insts)i.drop(d); const k=(a)=>a.filter(o=>{if(o.d>d-4)return true;if(o.o)scene.remove(o.o);return false}); plats=k(plats);rotors=k(rotors);decos=k(decos);hearts=k(hearts);spikes=k(spikes);gates=k(gates);
   coins=coins.filter(c=>c.d>d&&!c.got); safes=safes.filter(q=>q.d>d-4); secs=secs.filter(q=>q.d1>d-10); levels=levels.filter(q=>q.d1>d-20); for(const r of rows.keys()) if((r+1)*LW<d-4) rows.delete(r) }
-function wipe(){ viewD=cullAt=0; for(const i of insts)i.it=[],i.dirty=true; for(const o of [...plats,...rotors,...decos,...hearts]) if(o.o)scene.remove(o.o);
+function wipe(){ viewD=cullAt=0; queue=[]; full=true; for(const i of insts)i.it=[],i.dirty=true; for(const o of [...plats,...rotors,...decos,...hearts]) if(o.o)scene.remove(o.o);
   rows.clear();plats=[];rotors=[];decos=[];hearts=[];spikes=[];gates=[];coins=[];safes=[];secs=[];levels=[];genD=0;lvlGen=1;
   // başlangıcın arkası da orman olsun
   const b=8*LW; for(let i=-8;i<0;i++)rows.set(i,{t:[1,1,1]}); for(let i=-8;i<0;i++)for(let k=0;k<3;k++)((i+k)%2?tYel:tGreen).add((k-1)*LW,-.31,(i+.5)*LW); jungle(-b,0,3.480,true); bank(-b,0,3.480) }
