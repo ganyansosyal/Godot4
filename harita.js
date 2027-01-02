@@ -1,4 +1,4 @@
-let genD=0, lvlGen=1; const speedOf=l=>Math.min(11+(l-1)*.75,17);
+let genD=0, lvlGen=1; const speedOf=l=>Math.min(11+(l-1)*1.0,18);
 const rowsFor=(v,t)=>Math.ceil(v*t/LW);
 const browns=[0x8a5334,0x7a452c,0x9a6340,0x6b3c28].map(C), greens=[0xffffff,0xe2f5d0,0xc9ecd0].map(C);
 function cliff(d,x0,x1,face){ // yatay kaya duvarı
