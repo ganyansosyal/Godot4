@@ -13,8 +13,8 @@ const arrowM=new T.MeshBasicMaterial({color:0x6b3a1c}), tipM=new T.MeshBasicMate
 const shaftG=new T.CylinderGeometry(.07,.07,1.5,6), tipG=new T.ConeGeometry(.17,.4,8);
 
 /* tepe: yalnız görsel yükseklik, fizik düz kalır */
-let start=Infinity;
-const H=d=>{ const u=d-start-25; if(u<=0)return 0; const p=u%90; return p<60?5*(1-Math.cos(p/60*TAU))/2:0 };
+let start=Infinity, limit=Infinity;
+const H=d=>{ const u=d-start-25; if(u<=0)return 0; const p=u%90; if(d-p+60>limit-15)return 0; return p<60?5*(1-Math.cos(p/60*TAU))/2:0 };
 const slope=d=>Math.atan((H(d+.5)-H(d-.5)));
 
 let things=[], haz=[];
@@ -28,7 +28,7 @@ window.volkan=function(l){
   const gap=Math.max(17,Math.round(v*1.35)), rowsN=Math.ceil((30+order.length*gap+30)/LW);
   const map=Array.from({length:rowsN},()=>({t:[1,1,1]})), rowAt=d=>Math.floor(d/LW)-r0;
   let d=d0+30, cracked=[];
-  for(const kind of order){ const lane=Math.floor(rnd()*3), side=rnd()<.5?-1:1;
+  for(const kind of order){ const side=rnd()<.5?-1:1, lane=kind==='ejder'?1-side:Math.floor(rnd()*3);
     safes.push({d:d-gap*.5,l:1});
     for(let i=1;i<=4;i++) coin(lane,d-gap*.65+i*1.5);
     if(kind==='bosluk'){ const r=rowAt(d); map[r].t=[0,0,0]; map[r+1].t=[0,0,0]; arc(1,(r0+r+1)*LW,v) }
@@ -38,7 +38,7 @@ window.volkan=function(l){
     else if(kind==='ok'){ hazard('ok',d,{side,ph:rr(0,9)}) }
     else hazard('ejder',d,{side,ph:rr(0,2.4)});
     d+=gap }
-  const end=(r0+rowsN)*LW;
+  const end=(r0+rowsN)*LW; if(l===6)limit=end;
   map.forEach((m,i)=>{ rows.set(r0+i,m); const z=(r0+i+.5)*LW, plank=Math.floor(i/9)%3===2;
     for(let k=0;k<3;k++){ if(!m.t[k])continue; const c=cracked.find(c=>c.row===i&&c.k===k);
       if(c){ const o=new T.Mesh(tileG,M.catlak); put(o,(k-1)*LW,-.31,z); c.o=o; hazard('cokme',z,{o,m,k}) }
@@ -51,14 +51,18 @@ window.volkan=function(l){
   for(const h of haz) if(h.d>=d0&&!h.made){ h.made=1; build(h) }
   hearts.push({x:0,d:d-gap*.5,y:1.3}); gates.push({d:end-12,l}); genD=end; secs.push({type:'lava',d0,d1:end,l}) };
 
+const warnT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='rgba(255,40,30,.55)';g.beginPath();g.arc(64,64,60,0,7);g.fill();g.lineWidth=7;g.strokeStyle='#ffe23a';g.stroke();g.fillStyle='#fff';g.font='bold 86px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('!',64,70);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t})();
+const warnM=new T.MeshBasicMaterial({map:warnT,transparent:true,depthWrite:false}), warnG=new T.PlaneGeometry(1.9,1.9); warnG.rotateX(-Math.PI/2);
+window.uyari=()=>new T.Mesh(warnG,warnM);
 function build(h){
   if(h.type==='balta'){ const g=new T.Group(), a=quad('balta',2.7,5.9); a.position.y=-5.9; g.add(a); h.o=put(g,0,6.3,h.d) }
   else if(h.type==='gulle'){ h.o=put(quad('gulle',1.9,1.9,true),h.x,.95,h.d) }
   else if(h.type==='ok'){ put(quad('maske',2.6,2.7),h.side*4.7,-.1,h.d); const g=new T.Group(), a=new T.Mesh(shaftG,arrowM), t=new T.Mesh(tipG,tipM);
-    a.rotation.z=Math.PI/2; t.rotation.z=h.side*Math.PI/2; t.position.x=-h.side*.9; g.add(a,t); h.o=put(g,0,.75,h.d) }
-  else if(h.type==='ejder'){ const dr=quad('ejder',3,2.9); dr.scale.x=h.side; put(dr,h.side*4.2,-.2,h.d); const f=quad('alev',5,1.7,true); f.scale.x=h.side; h.o=put(f,h.side*.9,.85,h.d+.05) } }
+    a.rotation.z=Math.PI/2; t.rotation.z=h.side*Math.PI/2; t.position.x=-h.side*.9; g.add(a,t); h.o=put(g,h.side*4.4,.75,h.d); h.w=[-1,0,1].map(k=>put(uyari(),k*LW,.06,h.d)) }
+  else if(h.type==='ejder'){ const dr=quad('ejder',3,2.9); dr.scale.x=h.side; put(dr,h.side*4.2,-.2,h.d); const f=quad('alev',5,1.7,true); f.scale.x=h.side; h.o=put(f,h.side*.9,.85,h.d+.05); f.visible=false; h.w=[0,h.side].map(k=>put(uyari(),k*LW,.06,h.d)) } }
 
 const hit0=hitAt;
+
 const mine=q=>haz.find(h=>{ const dd=Math.abs(q.d-h.d);
   if(h.type==='balta') return dd<.5&&Math.abs(q.x-h.x)<1.05&&q.y<1.7;
   if(h.type==='gulle') return dd<.75&&Math.abs(q.x-h.x)<1.1&&q.y<1.5;
@@ -67,12 +71,13 @@ const mine=q=>haz.find(h=>{ const dd=Math.abs(q.d-h.d);
   return false })||null;
 hitAt=q=>hit0(q)||mine(q);
 
+const warn=(h,on)=>{ const v=on&&Math.sin(s.t*14)>-.4; for(const m of h.w)m.visible=v };
 function move(){
   for(const h of haz){
     if(h.type==='balta'){ const a=Math.sin(s.t*2+h.ph)*.62; h.o.rotation.z=a; h.x=Math.sin(a)*5 }
     else if(h.type==='gulle'){ if(h.go===undefined&&s.d>h.d0-32)h.go=s.t; if(h.go!==undefined){ h.d=h.d0-(s.t-h.go)*5; h.o.position.z=-h.d; h.o.position.y=.95+H(h.d); h.o.rotation.z=(s.t-h.go)*5 } }
-    else if(h.type==='ok'){ h.x=h.side*(4.4-((s.t*7+h.ph)%9.6)); h.o.position.x=h.x }
-    else if(h.type==='ejder'){ h.on=(s.t+h.ph)%2.4<1.15; h.o.visible=h.on; h.o.scale.y=1+Math.sin(s.t*30)*.08 }
+    else if(h.type==='ok'){ const t=(h.d-s.d)/Math.max(8,s.v); if(h.go===undefined&&t<.55&&state==='run')h.go=s.t; h.x=h.go===undefined?h.side*4.4:h.side*(4.4-(s.t-h.go)*8); h.o.position.x=h.x; h.o.visible=Math.abs(h.x)<4.6; warn(h,t<2.2&&t>0) }
+    else if(h.type==='ejder'){ const t=(h.d-s.d)/Math.max(8,s.v); h.on=t<.9; h.o.visible=h.on; warn(h,t<2.4&&t>-.1); h.o.scale.y=1+Math.sin(s.t*30)*.08 }
     else if(h.type==='cokme'){ if(h.fall===undefined&&s.d>h.d-17){ h.fall=s.t; h.m.t[h.k]=0 } if(h.fall!==undefined){ const t=s.t-h.fall; h.o.position.y=-.31+H(h.d)-t*t*6; h.o.rotation.x=t*1.3 } } } }
 
 const lavaPlane=new T.Mesh(new T.PlaneGeometry(220,220),M.lav); lavaPlane.rotation.x=-Math.PI/2; lavaPlane.visible=false; scene.add(lavaPlane);
@@ -85,7 +90,7 @@ function theme(on){ if(on===inside)return; inside=on;
 
 const draw=R.render.bind(R);
 R.render=(sc,cam)=>{
-  const on=state!=='menu'&&s.d>=start-2; theme(on);
+  const on=state!=='menu'&&s.d>=start-2&&s.d<limit-2; theme(on);
   move();
   if(on&&TEX.fon){ const b=TEX.fon, a=cam.aspect/(IM.fon.width/IM.fon.height), rx=Math.min(1,a), ry=Math.min(1,1/a); b.matrix.setUvTransform((1-rx)/2,(1-ry)*.6,rx,ry,0,0,0); scene.background=b;
     back.visible=rays.visible=false; lavaPlane.position.set(0,-4.6,-s.d); if(TEX.lav)TEX.lav.offset.set(Math.sin(s.t*.2)*.05,(s.d/220*14)%1) }
@@ -101,6 +106,6 @@ R.render=(sc,cam)=>{
   draw(sc,cam);
   if(h){ for(const o of lift)o.position.y-=h }
 };
-const wipe0=wipe; wipe=()=>{ things.forEach(o=>scene.remove(o)); things=[]; haz=[]; start=Infinity; theme(false); wipe0() };
-window.volkanBilgi=()=>({start,h:H(s.d),engel:haz.length});
+const wipe0=wipe; wipe=()=>{ things.forEach(o=>scene.remove(o)); things=[]; haz=[]; start=Infinity; limit=Infinity; theme(false); wipe0() };
+window.volkanBilgi=()=>({start,h:H(s.d),engel:haz.length,liste:haz.map(h=>[h.type,h.d])});
 })();

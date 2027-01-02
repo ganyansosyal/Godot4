@@ -3,7 +3,7 @@ window.BOLUMLER=[
  {ad:'Orman Patikası'},{ad:'Sarmaşıklı Köprü'},{ad:'Antik Orman Tapınağı'},
  /* hiz: çarpan · aralik: engeller arası mesafe · odul: bölüm sonu altın · isik: parlaklık · kemer: tapınak sıklığı */
  {ad:'Volkan Tapınağı',hiz:1.05,aralik:22,odul:40,isik:.92,kemer:34,engel:['bar','mag','log','shield','coco','jumppad','rock','speed']},
- {ad:'Lav Zirvesi',hiz:1.10,aralik:19,odul:60,isik:.84,kemer:24,engel:['coco','log','mag','bar','speed','rock','coco','shield','jumppad']}
+ {ad:'Buz Mağarası',hiz:1.10,aralik:19,odul:60,isik:.84,kemer:24,engel:['coco','log','mag','bar','speed','rock','coco','shield','jumppad']}
 ];
 window.bolumAyar=()=>null; // 4. bölümden sonrası volkan.js'te
 (()=>{
